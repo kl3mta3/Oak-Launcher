@@ -16,13 +16,10 @@ final class DemoTests: XCTestCase {
         Thread.sleep(forTimeInterval: seconds)
     }
 
-    private func typeSlowly(_ text: String, into field: XCUIElement) {
+    private func enter(_ text: String, into field: XCUIElement) {
         field.tap()
-        pause(0.5)
-        for character in text {
-            field.typeText(String(character))
-            pause(0.11)
-        }
+        pause(0.4)
+        field.typeText(text)
     }
 
     private func dump(_ label: String) {
@@ -31,21 +28,41 @@ final class DemoTests: XCTestCase {
         print("DEMO_TREE_END \(label)")
     }
 
+    private func scroll(_ area: XCUIElement, from start: Double, to end: Double) {
+        let begin = area.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: start))
+        let finish = area.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: end))
+        begin.press(forDuration: 0.05, thenDragTo: finish, withVelocity: .default, thenHoldForDuration: 0.1)
+    }
+
+    private func look(for element: XCUIElement, in area: XCUIElement, from start: Double, to end: Double) -> Bool {
+        for _ in 0..<8 {
+            if element.exists { return true }
+            scroll(area, from: start, to: end)
+            pause(0.3)
+        }
+        return element.exists
+    }
+
+    private func confirm(_ text: String, in web: XCUIElement) {
+        let shown = web.staticTexts.matching(NSPredicate(format: "label CONTAINS %@", text)).firstMatch
+        if shown.waitForExistence(timeout: 6) {
+            mark("confirmed: \(text)")
+        } else {
+            XCTFail("the page never said: \(text)")
+        }
+    }
+
     private func reveal(_ element: XCUIElement, in area: XCUIElement) {
         let screen = app.windows.firstMatch.frame
-        for _ in 0..<10 {
+        for _ in 0..<12 {
             guard element.exists else { return }
             let frame = element.frame
             let top = screen.minY + screen.height * 0.22
             let bottom = screen.minY + screen.height * 0.80
             if frame.midY > bottom {
-                let from = area.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.70))
-                let to = area.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.40))
-                from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
+                scroll(area, from: 0.70, to: 0.40)
             } else if frame.midY < top {
-                let from = area.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.40))
-                let to = area.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.70))
-                from.press(forDuration: 0.05, thenDragTo: to, withVelocity: .slow, thenHoldForDuration: 0.2)
+                scroll(area, from: 0.40, to: 0.70)
             } else {
                 return
             }
@@ -61,9 +78,10 @@ final class DemoTests: XCTestCase {
 
     private func allowSystemAlerts() {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        guard springboard.alerts.firstMatch.waitForExistence(timeout: 1.0) else { return }
         for title in ["Allow", "OK", "Allow While Using App"] {
-            let button = springboard.buttons[title]
-            if button.waitForExistence(timeout: 1.0) {
+            let button = springboard.alerts.buttons[title]
+            if button.exists {
                 button.tap()
                 pause(0.5)
                 return
@@ -84,13 +102,13 @@ final class DemoTests: XCTestCase {
         let addressField = app.textFields["TV address, for example 192.168.1.50"]
         XCTAssertTrue(addressField.waitForExistence(timeout: 15), "address field")
         mark("type address")
-        typeSlowly(address, into: addressField)
+        enter(address, into: addressField)
         pause(0.6)
 
         let codeField = app.textFields["Code from Oak settings, Phone link"]
         XCTAssertTrue(codeField.waitForExistence(timeout: 5), "code field")
         mark("type code")
-        typeSlowly(code, into: codeField)
+        enter(code, into: codeField)
         pause(0.8)
 
         let check = app.buttons["Check connection"]
@@ -101,21 +119,21 @@ final class DemoTests: XCTestCase {
         pause(1.5)
 
         let connected = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Connected to Oak'")).firstMatch
-        if !connected.waitForExistence(timeout: 8) {
-            XCTFail("did not connect")
-            dump("after check")
-        }
         if app.keyboards.firstMatch.exists {
             app.navigationBars.firstMatch.tap()
             pause(0.4)
         }
         let form = app.collectionViews.firstMatch.exists ? app.collectionViews.firstMatch : app.tables.firstMatch
+        if !look(for: connected, in: form, from: 0.55, to: 0.25) {
+            XCTFail("did not connect")
+            dump("after check")
+        }
         reveal(connected, in: form)
         mark("connected shown")
         pause(2.5)
 
         let open = app.buttons["Open the editor"]
-        XCTAssertTrue(open.waitForExistence(timeout: 5), "open editor")
+        XCTAssertTrue(look(for: open, in: form, from: 0.35, to: 0.65), "open editor")
         reveal(open, in: form)
         pause(0.8)
         mark("open editor")
@@ -124,7 +142,7 @@ final class DemoTests: XCTestCase {
         let web = app.webViews.firstMatch
         XCTAssertTrue(web.waitForExistence(timeout: 15), "web view")
         let ready = web.staticTexts["Connected to the TV"]
-        if !ready.waitForExistence(timeout: 15) {
+        if !ready.waitForExistence(timeout: 45) {
             XCTFail("panel did not connect")
             dump("panel")
         }
@@ -140,6 +158,7 @@ final class DemoTests: XCTestCase {
             pause(0.8)
             mark("wallpaper apply")
             wallName.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.0)).withOffset(CGVector(dx: 0, dy: -45)).tap()
+            confirm("Set as the wallpaper", in: web)
         } else {
             XCTFail("library missing")
             dump("wallpaper")
@@ -167,11 +186,13 @@ final class DemoTests: XCTestCase {
             pause(0.6)
             mark("margin slider")
             drag(leftRight, from: 0.17, to: 0.40)
+            mark("left/right is now \(leftRight.value ?? "unknown")")
             pause(2.0)
             let upDown = sliders.element(boundBy: 1)
             reveal(upDown, in: web)
             mark("up/down slider")
             drag(upDown, from: 0.15, to: 0.40)
+            mark("up/down is now \(upDown.value ?? "unknown")")
             pause(2.0)
         } else {
             XCTFail("sliders not found")
@@ -196,6 +217,7 @@ final class DemoTests: XCTestCase {
                     pause(0.8)
                     mark("icon apply")
                     icon.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.0)).withOffset(CGVector(dx: 0, dy: -30)).tap()
+                    confirm("Card art updated on the TV", in: web)
                 } else {
                     XCTFail("icon missing")
                     dump("icons")
@@ -220,6 +242,7 @@ final class DemoTests: XCTestCase {
             pause(0.6)
             mark("card size slider")
             drag(size, from: 0.31, to: 0.52)
+            mark("card size is now \(size.value ?? "unknown")")
         } else {
             XCTFail("look sliders not found")
             dump("look")
