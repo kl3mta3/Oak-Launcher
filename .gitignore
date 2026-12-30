@@ -1,0 +1,15 @@
+.gradle/
+.kotlin/
+build/
+app/build/
+local.properties
+.idea/
+*.iml
+companion/build/
+*.jks
+*.keystore
+*.p8
+*.mobileprovision
+play-service-account*.json
+ios/*.xcodeproj/
+ios/build/

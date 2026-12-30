@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Oak Launcher</string>
+    <string name="home_service_description">Opens Oak Launcher when the Home button is pressed.</string>
+</resources>

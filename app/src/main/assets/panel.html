@@ -1,0 +1,530 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oak</title>
+<link rel="icon" href="/icon.png">
+<link rel="apple-touch-icon" href="/icon.png">
+<meta name="theme-color" content="#071a11">
+<style>
+* { box-sizing: border-box; }
+html { background: #071a11; }
+body { font-family: -apple-system, "Segoe UI", Roboto, sans-serif; color: #eef3e6; margin: 0; padding: 16px; min-height: 100vh; background: radial-gradient(900px 620px at 92% -8%, rgba(150,150,50,0.55) 0%, rgba(60,95,40,0.42) 30%, rgba(8,26,16,0) 64%), radial-gradient(700px 520px at -10% 105%, rgba(40,90,50,0.45) 0%, rgba(8,26,16,0) 60%), linear-gradient(160deg, #05160e 0%, #0a2215 55%, #0f2c1a 100%); background-attachment: fixed; }
+main { max-width: 640px; margin: 0 auto; }
+.head { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+.head img { width: 68px; height: 68px; border-radius: 18px; border: 1px solid rgba(226,205,120,0.55); box-shadow: 0 10px 26px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.25); }
+h1 { font-size: 26px; margin: 0; font-weight: 600; letter-spacing: 0.3px; color: #f1e3a0; text-shadow: 0 2px 10px rgba(0,0,0,0.5); }
+h2 { font-size: 17px; margin: 22px 0 6px; color: #e2cd78; font-weight: 600; }
+p, .note { font-size: 13px; color: #c9d6bd; margin: 4px 0; }
+a { color: #e2cd78; font-size: 14px; }
+strong { color: #f3f6ea; }
+label { display: block; margin: 12px 0 4px; font-size: 13px; color: #c9d6bd; }
+input, select { width: 100%; font-size: 16px; padding: 11px 12px; border-radius: 12px; color: #eef3e6; border: 1px solid rgba(214,190,105,0.30); background: linear-gradient(180deg, rgba(255,255,255,0.05), rgba(255,255,255,0.10)); box-shadow: inset 0 2px 5px rgba(0,0,0,0.35), 0 1px 0 rgba(255,255,255,0.08); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); outline: none; }
+input:focus, select:focus { border-color: rgba(240,220,138,0.85); box-shadow: inset 0 2px 5px rgba(0,0,0,0.35), 0 0 0 3px rgba(226,205,120,0.22); }
+option { background: #12281a; color: #eef3e6; }
+input[type=range] { padding: 0; border: 0; background: none; box-shadow: none; accent-color: #d9b95b; height: 28px; -webkit-backdrop-filter: none; backdrop-filter: none; }
+input[type=checkbox] { width: 22px; height: 22px; margin-right: 10px; accent-color: #d9b95b; padding: 0; box-shadow: none; }
+input[type=file] { padding: 9px; }
+button { width: 100%; font-size: 16px; padding: 12px 14px; border-radius: 14px; font-weight: 700; margin-top: 10px; cursor: pointer; color: #1f1b06; border: 1px solid #f6e9ae; background: linear-gradient(180deg, #f3e195 0%, #d9bb58 46%, #a98730 100%); text-shadow: 0 1px 0 rgba(255,255,255,0.45); box-shadow: inset 0 1px 0 rgba(255,255,255,0.75), inset 0 -3px 0 rgba(0,0,0,0.22), 0 7px 16px rgba(0,0,0,0.48); transition: transform 0.06s ease, box-shadow 0.06s ease; }
+button:active { transform: translateY(2px); box-shadow: inset 0 1px 0 rgba(255,255,255,0.5), inset 0 -1px 0 rgba(0,0,0,0.25), 0 2px 6px rgba(0,0,0,0.5); }
+button.small { width: auto; padding: 7px 12px; font-size: 13px; margin: 0 6px 6px 0; border-radius: 11px; }
+button.plain, nav button { color: #eef3e6; text-shadow: 0 1px 2px rgba(0,0,0,0.5); border: 1px solid rgba(200,228,170,0.38); background: linear-gradient(180deg, rgba(170,205,135,0.38) 0%, rgba(70,115,70,0.34) 50%, rgba(30,70,42,0.42) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.32), inset 0 -3px 0 rgba(0,0,0,0.22), 0 7px 16px rgba(0,0,0,0.42); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+button.danger { color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.5); border: 1px solid #e59a8c; background: linear-gradient(180deg, #d9705f 0%, #a8402f 55%, #7c2a1e 100%); }
+nav { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+nav button { width: auto; margin: 0; padding: 9px 14px; font-size: 14px; border-radius: 22px; }
+nav button.on { color: #1f1b06; text-shadow: 0 1px 0 rgba(255,255,255,0.45); border: 1px solid #f6e9ae; background: linear-gradient(180deg, #f3e195 0%, #d9bb58 46%, #a98730 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.75), inset 0 -3px 0 rgba(0,0,0,0.22), 0 7px 16px rgba(0,0,0,0.48); }
+section { display: none; }
+section.on { display: block; }
+.box { border-radius: 18px; padding: 14px; margin: 12px 0; border: 1px solid rgba(214,190,105,0.26); background: linear-gradient(155deg, rgba(190,225,160,0.16) 0%, rgba(120,170,110,0.07) 45%, rgba(255,255,255,0.04) 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.20), 0 12px 30px rgba(0,0,0,0.40); -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); }
+.box.on { border-color: rgba(240,220,138,0.9); box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 0 0 2px rgba(226,205,120,0.25), 0 12px 30px rgba(0,0,0,0.45); }
+.line { display: flex; align-items: center; gap: 8px; }
+.line > * { flex: 1; }
+.line > span.value { flex: 0 0 56px; text-align: right; font-size: 13px; color: #e2cd78; }
+.check { display: flex; align-items: center; margin: 12px 0; font-size: 15px; color: #eef3e6; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; margin-top: 12px; }
+.cell { border-radius: 14px; padding: 7px; text-align: center; cursor: pointer; border: 1px solid rgba(214,190,105,0.22); background: linear-gradient(160deg, rgba(190,225,160,0.14), rgba(255,255,255,0.04)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18), 0 6px 14px rgba(0,0,0,0.38); }
+.cell:active { transform: translateY(2px); }
+.cell img { width: 100%; border-radius: 9px; display: block; background: rgba(0,0,0,0.35); min-height: 40px; }
+.cell span { display: block; margin: 5px 0; font-size: 11px; color: #c9d6bd; word-break: break-all; }
+.chip { display: inline-block; border-radius: 18px; padding: 6px 7px 6px 12px; margin: 4px 5px 4px 0; font-size: 13px; border: 1px solid rgba(200,228,170,0.32); background: linear-gradient(180deg, rgba(170,205,135,0.30), rgba(40,80,48,0.36)); box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 4px 10px rgba(0,0,0,0.35); }
+.chip.on { color: #1f1b06; border-color: #f6e9ae; background: linear-gradient(180deg, #f3e195, #b8963a); }
+.chip b { cursor: pointer; font-weight: 600; }
+.chip button { width: auto; margin: 0 0 0 5px; padding: 2px 8px; font-size: 12px; border-radius: 10px; color: #eef3e6; text-shadow: none; border: 1px solid rgba(255,255,255,0.25); background: rgba(0,0,0,0.30); box-shadow: inset 0 1px 0 rgba(255,255,255,0.15); }
+#status { position: sticky; top: 8px; z-index: 5; margin: 12px 0 0; padding: 8px 14px; border-radius: 20px; font-size: 13px; color: #f1e3a0; text-align: center; border: 1px solid rgba(214,190,105,0.40); background: rgba(8,26,16,0.82); box-shadow: inset 0 1px 0 rgba(255,255,255,0.14), 0 6px 14px rgba(0,0,0,0.45); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+#log { margin-top: 18px; font-size: 13px; white-space: pre-wrap; color: #c9d6bd; }
+</style>
+</head>
+<body>
+<main>
+<div class="head"><img src="/icon.png" alt=""><div><h1>Oak</h1><p>Controls your TV over your home network. This device must be on the same network as the TV.</p></div></div>
+<a id="app" href="#">Open in the Oak Launcher Companion app</a>
+<label for="code">Code shown on the TV (Oak settings, Pair a phone)</label>
+<div class="line"><input id="code" inputmode="numeric" maxlength="4"><button id="connect" style="flex:0 0 110px;margin:0">Connect</button></div>
+<button id="editMode" class="plain">Show my edits live on the TV</button>
+<p id="editNote" style="display:none">The TV is showing your home screen full size. It outlines the row or app you are changing. Press Close on the TV remote, or the button above, to finish.</p>
+
+<div id="status">Not connected yet</div>
+
+<nav id="tabs">
+<button data-tab="send" class="on">Send</button>
+<button data-tab="wall">Wallpaper</button>
+<button data-tab="rows">Rows</button>
+<button data-tab="look">Look</button>
+<button data-tab="icons">Icons</button>
+<button data-tab="addons">Add-ons</button>
+</nav>
+
+<section id="send" class="on">
+<label for="apply">What Oak should do with what you send</label>
+<select id="apply">
+<option value="none">Just save it in the library</option>
+<option value="wallpaper">Set it as the wallpaper</option>
+</select>
+<label for="files">Files from this device</label>
+<input id="files" type="file" multiple>
+<button id="sendFiles">Send files</button>
+<label for="link">Or a web link for the TV to download</label>
+<input id="link" placeholder="https://">
+<button id="sendLink">Send link</button>
+</section>
+
+<section id="wall">
+<label for="source">Wallpaper source</label>
+<select id="source"></select>
+<label for="every">Plugin changes picture every</label>
+<select id="every">
+<option value="30">30 seconds</option>
+<option value="60">1 minute</option>
+<option value="300">5 minutes</option>
+<option value="900">15 minutes</option>
+<option value="3600">1 hour</option>
+</select>
+<h2>Library</h2>
+<p>Tap a picture or video to make it the wallpaper.</p>
+<div id="library" class="grid"></div>
+</section>
+
+<section id="rows">
+<button id="addRow">Add a row</button>
+<div id="rowList"></div>
+</section>
+
+<section id="look">
+<label for="iconPack">Icon pack used automatically</label>
+<select id="iconPack"></select>
+<div id="lookList"></div>
+</section>
+
+<section id="icons">
+<p>Choose an app, then tap an icon to use it as that app's card.</p>
+<label for="tvapp">App on the TV</label>
+<select id="tvapp"></select>
+<label for="pack">Icons from</label>
+<select id="pack"></select>
+<label for="find">Search icons</label>
+<input id="find" placeholder="plex">
+<button id="resetCard" class="plain">Reset this app's card</button>
+<div id="iconGrid" class="grid"></div>
+</section>
+
+<section id="addons">
+<p>Icon libraries are downloaded from their authors and read by Oak without being installed. Wallpaper plugins are apps, so the TV asks you to confirm each install.</p>
+<div id="addonList"></div>
+</section>
+
+<div id="log"></div>
+</main>
+<script>
+const el = id => document.getElementById(id);
+const make = (tag, props, kids) => {
+  const node = document.createElement(tag);
+  Object.assign(node, props || {});
+  (kids || []).forEach(kid => node.appendChild(typeof kid === 'string' ? document.createTextNode(kid) : kid));
+  return node;
+};
+const say = text => { el('log').textContent = text + '\n' + el('log').textContent; };
+const codeBox = el('code');
+const codePart = () => 'code=' + encodeURIComponent(codeBox.value.trim());
+const status = text => { el('status').textContent = text; };
+const api = async (path, options, patient) => {
+  const control = new AbortController();
+  const timer = patient ? null : setTimeout(() => control.abort(), 12000);
+  try {
+    const response = await fetch(path + (path.includes('?') ? '&' : '?') + codePart(), Object.assign({ signal: control.signal, cache: 'no-store' }, options || {}));
+    return await response.json();
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+};
+const post = path => api(path, { method: 'POST' });
+const colours = [['None', null], ['Amber', -2054048], ['Red', -2603972], ['Blue', -12747808], ['Green', -12605845], ['Purple', -7709738], ['Cyan', -14039578], ['Pink', -1549659], ['Orange', -881624], ['Black', -16777216], ['White', -1]];
+
+let cfg = null;
+let apps = [];
+let plugins = [];
+let packs = [];
+let icons = [];
+let saveTimer = null;
+let editing = false;
+let chosenRow = null;
+let chosenApp = null;
+let selectTimer = null;
+
+const showEditing = on => {
+  editing = on;
+  el('editMode').textContent = on ? 'Stop showing edits on the TV' : 'Show my edits live on the TV';
+  el('editMode').className = on ? '' : 'plain';
+  el('editNote').style.display = on ? 'block' : 'none';
+};
+const select = (rowId, pkg) => {
+  chosenRow = rowId;
+  chosenApp = pkg;
+  clearTimeout(selectTimer);
+  selectTimer = setTimeout(async () => {
+    try {
+      const result = await post('/edit/select?row=' + encodeURIComponent(rowId || '') + '&app=' + encodeURIComponent(pkg || ''));
+      if (result.ok && result.editing !== editing) showEditing(result.editing);
+    } catch (e) {}
+  }, 120);
+};
+el('editMode').onclick = async () => {
+  if (!cfg) { say('Enter the code and press Connect first'); return; }
+  try {
+    const result = await post(editing ? '/edit/stop' : '/edit/start');
+    if (result.ok) { showEditing(!editing); say(result.result); if (editing) select(chosenRow, chosenApp); } else say(result.error);
+  } catch (e) { say('Could not reach the TV'); }
+};
+window.addEventListener('pagehide', () => {
+  if (editing) navigator.sendBeacon('/edit/stop?' + codePart());
+});
+
+const scanned = new URLSearchParams(location.search).get('code');
+if (scanned) codeBox.value = scanned;
+const setAppLink = () => {
+  el('app').href = 'oaklaunchercompanion://pair?host=' + encodeURIComponent(location.host) + '&code=' + encodeURIComponent(codeBox.value.trim());
+};
+codeBox.oninput = setAppLink;
+setAppLink();
+
+let saving = false;
+let unsaved = false;
+const flush = async () => {
+  if (saving) { unsaved = true; return; }
+  saving = true;
+  unsaved = false;
+  status('Saving to the TV');
+  try {
+    const result = await api('/config', { method: 'POST', body: JSON.stringify(cfg) });
+    status(result.ok ? 'Saved to the TV' : result.error);
+    if (!result.ok) say(result.error);
+  } catch (e) {
+    status('The TV did not answer. Your last change was not saved.');
+  }
+  saving = false;
+  if (unsaved) flush();
+};
+const save = () => {
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(flush, 120);
+};
+
+const fillSelect = (box, list, chosen) => {
+  box.innerHTML = '';
+  list.forEach(item => box.appendChild(make('option', { value: item[0], textContent: item[1] })));
+  box.value = chosen === null || chosen === undefined ? '' : String(chosen);
+};
+const appName = pkg => { const found = apps.find(a => a.pkg === pkg); return found ? found.label : pkg; };
+
+const slider = (label, value, min, max, step, onChange) => {
+  const shown = make('span', { className: 'value', textContent: String(value) });
+  const input = make('input', { type: 'range', min: min, max: max, step: step, value: value });
+  input.oninput = () => { shown.textContent = input.value; onChange(Number(input.value)); };
+  return make('div', {}, [make('label', { textContent: label }), make('div', { className: 'line' }, [input, shown])]);
+};
+const toggle = (label, value, onChange) => {
+  const input = make('input', { type: 'checkbox', checked: !!value });
+  input.onchange = () => onChange(input.checked);
+  return make('label', { className: 'check' }, [input, label]);
+};
+const picker = (label, options, value, onChange) => {
+  const box = make('select');
+  fillSelect(box, options, value);
+  box.onchange = () => onChange(box.value);
+  return make('div', {}, [make('label', { textContent: label }), box]);
+};
+const colourPicker = (label, value, allowNone, onChange) => {
+  const options = colours.filter(c => allowNone || c[1] !== null).map(c => [c[1] === null ? '' : String(c[1]), c[0]]);
+  return picker(label, options, value, text => onChange(text === '' ? null : Number(text)));
+};
+
+const drawLook = () => {
+  const list = el('lookList');
+  list.innerHTML = '';
+  const set = (key, value) => { cfg[key] = value; save(); };
+  [
+    slider('Card size', cfg.cardWidth, 90, 320, 10, v => set('cardWidth', v)),
+    slider('Corner rounding', cfg.cardCorner, 0, 40, 2, v => set('cardCorner', v)),
+    slider('All rows up / down', cfg.rowsTop, 0, 300, 8, v => set('rowsTop', v)),
+    slider('Space between rows', cfg.rowGap, 0, 120, 4, v => set('rowGap', v)),
+    slider('Wallpaper dimming', cfg.wallpaperDim, 0, 0.65, 0.05, v => set('wallpaperDim', v)),
+    colourPicker('Tint colour', cfg.tint, true, v => set('tint', v)),
+    slider('Tint strength', cfg.tintStrength, 0.15, 0.6, 0.15, v => set('tintStrength', v)),
+    colourPicker('App glow', cfg.glowColor, true, v => set('glowColor', v)),
+    slider('Glow size', cfg.glowSize, 6, 26, 1, v => set('glowSize', v)),
+    colourPicker('Selection colour', cfg.focusColor, false, v => set('focusColor', v)),
+    toggle('Selection glow', cfg.focusGlow, v => set('focusGlow', v)),
+    toggle('Show row titles', cfg.showRowTitles, v => set('showRowTitles', v)),
+    toggle('Show app names under cards', cfg.showAppNames, v => set('showAppNames', v)),
+    toggle('Show the All apps section', cfg.showAllApps, v => set('showAllApps', v)),
+    toggle('Top bar stays in place', cfg.topBarFixed, v => set('topBarFixed', v)),
+    toggle('Home screen scrolling', cfg.homeScroll, v => set('homeScroll', v)),
+    toggle('Show the clock', cfg.showClock, v => set('showClock', v)),
+    toggle('Clock on the right', cfg.clockRight, v => set('clockRight', v)),
+  ].forEach(node => list.appendChild(node));
+  fillSelect(el('iconPack'), [['', 'Off']].concat(packs.map(p => [p.pkg, p.label])), cfg.iconPack);
+};
+el('iconPack').onchange = () => { cfg.iconPack = el('iconPack').value || null; save(); };
+
+const drawRows = () => {
+  const list = el('rowList');
+  list.innerHTML = '';
+  cfg.rows.forEach((row, index) => {
+    const change = (key, value) => { row[key] = value; save(); };
+    const move = delta => {
+      const to = index + delta;
+      if (to < 0 || to >= cfg.rows.length) return;
+      cfg.rows.splice(to, 0, cfg.rows.splice(index, 1)[0]);
+      save();
+      drawRows();
+    };
+    const title = make('input', { value: row.title, placeholder: 'Row name' });
+    title.oninput = () => change('title', title.value);
+    const chips = make('div');
+    row.apps.forEach((pkg, at) => {
+      const shift = delta => {
+        const to = at + delta;
+        if (to < 0 || to >= row.apps.length) return;
+        row.apps.splice(to, 0, row.apps.splice(at, 1)[0]);
+        save();
+        drawRows();
+      };
+      const picked = chosenRow === row.id && chosenApp === pkg;
+      chips.appendChild(make('span', { className: 'chip' + (picked ? ' on' : '') }, [
+        make('b', { textContent: appName(pkg), onclick: () => { select(row.id, picked ? null : pkg); drawRows(); } }),
+        make('button', { textContent: '<', onclick: () => shift(-1) }),
+        make('button', { textContent: '>', onclick: () => shift(1) }),
+        make('button', { textContent: 'x', onclick: () => { row.apps.splice(at, 1); save(); drawRows(); } }),
+      ]));
+    });
+    const adder = make('select');
+    fillSelect(adder, [['', 'Add an app to this row']].concat(apps.filter(a => !row.apps.includes(a.pkg)).map(a => [a.pkg, a.label])), '');
+    adder.onchange = () => { if (adder.value) { row.apps.push(adder.value); save(); drawRows(); } };
+    const glowValue = row.glowMode === 0 ? 'all' : row.glowMode === 1 ? 'off' : String(row.glowColor);
+    const glowOptions = [['all', 'Same as all'], ['off', 'Off']].concat(colours.filter(c => c[1] !== null).map(c => [String(c[1]), c[0]]));
+    const sizeOptions = [['', 'Same as all']];
+    for (let size = 90; size <= 320; size += 10) sizeOptions.push([String(size), String(size)]);
+    const appTools = make('div');
+    if (chosenRow === row.id && chosenApp && row.apps.includes(chosenApp)) {
+      const pkg = chosenApp;
+      const card = cfg.cards[pkg] || {};
+      const setCard = (key, value) => {
+        const next = Object.assign({}, cfg.cards[pkg] || {});
+        next[key] = value;
+        cfg.cards[pkg] = next;
+        save();
+      };
+      appTools.appendChild(make('div', { className: 'box on' }, [
+        make('strong', { textContent: appName(pkg) }),
+        picker('This app\'s size', [['', 'Same as its row']].concat(sizeOptions.slice(1)), card.width, v => setCard('width', v === '' ? null : Number(v))),
+        colourPicker('This app\'s tint', card.tint === undefined ? null : card.tint, true, v => setCard('tint', v)),
+        make('button', { className: 'small plain', textContent: 'Choose an icon', onclick: () => {
+          document.querySelector('#tabs button[data-tab=icons]').click();
+          setTimeout(() => { el('tvapp').value = pkg; el('tvapp').onchange(); }, 600);
+        } }),
+        make('button', { className: 'small plain', textContent: 'Reset card art', onclick: async () => {
+          const done = await post('/card/reset?pkg=' + encodeURIComponent(pkg));
+          say(done.ok ? done.result : done.error);
+        } }),
+      ]));
+    }
+    const box = make('div', { className: 'box' + (chosenRow === row.id ? ' on' : '') }, [
+      title,
+      make('p', { textContent: 'Tap an app\'s name to adjust just that app.' }),
+      chips,
+      appTools,
+      adder,
+      picker('Alignment', [['LEFT', 'Left'], ['CENTER', 'Center'], ['RIGHT', 'Right']], row.align, v => change('align', v)),
+      slider('Left / right', row.startMargin, 0, 600, 12, v => change('startMargin', v)),
+      slider('Up / down', row.topGap, 0, 300, 8, v => change('topGap', v)),
+      picker('Card size', sizeOptions, row.cardWidth, v => change('cardWidth', v === '' ? null : Number(v))),
+      picker('Glow', glowOptions, glowValue, v => {
+        row.glowMode = v === 'all' ? 0 : v === 'off' ? 1 : 2;
+        row.glowColor = row.glowMode === 2 ? Number(v) : null;
+        save();
+      }),
+      toggle('Show this row\'s title', row.showTitle, v => change('showTitle', v)),
+      make('div', {}, [
+        make('button', { className: 'small plain', textContent: 'Move up', onclick: () => move(-1) }),
+        make('button', { className: 'small plain', textContent: 'Move down', onclick: () => move(1) }),
+        make('button', { className: 'small danger', textContent: 'Delete row', onclick: () => { cfg.rows.splice(index, 1); save(); drawRows(); } }),
+      ]),
+    ]);
+    box.addEventListener('pointerdown', () => {
+      if (chosenRow !== row.id) {
+        select(row.id, null);
+        document.querySelectorAll('#rowList .box').forEach(other => other.classList.remove('on'));
+        box.classList.add('on');
+      }
+    }, true);
+    list.appendChild(box);
+  });
+};
+el('addRow').onclick = () => {
+  if (!cfg) { say('Connect first'); return; }
+  cfg.rows.push({ id: Math.random().toString(16).slice(2, 10), title: 'Row ' + (cfg.rows.length + 1), apps: [], startMargin: 48, align: 'LEFT', showTitle: true, topGap: 0, cardWidth: null, glowMode: 0, glowColor: null });
+  save();
+  drawRows();
+};
+
+const drawWall = async () => {
+  fillSelect(el('source'), [['', 'My own wallpaper']].concat(plugins.map(p => [p.id, 'Plugin: ' + p.label])), cfg.wallpaperPlugin);
+  el('every').value = String(cfg.pluginSeconds);
+  const grid = el('library');
+  grid.innerHTML = '';
+  const result = await api('/library');
+  (result.ok ? result.files : []).forEach(file => {
+    const image = make('img', { loading: 'lazy', src: '/library/thumb?' + codePart() + '&name=' + encodeURIComponent(file.name) });
+    const cell = make('div', { className: 'cell' }, [image, make('span', { textContent: file.name })]);
+    image.onclick = async () => {
+      const done = await post('/library/apply?apply=wallpaper&name=' + encodeURIComponent(file.name));
+      say(done.ok ? done.result : done.error);
+      if (done.ok) { cfg.wallpaperPlugin = null; el('source').value = ''; }
+    };
+    cell.appendChild(make('button', { className: 'small plain', textContent: 'Delete', onclick: async () => {
+      const done = await post('/library/delete?name=' + encodeURIComponent(file.name));
+      say(done.ok ? done.result : done.error);
+      drawWall();
+    } }));
+    grid.appendChild(cell);
+  });
+};
+el('source').onchange = () => { cfg.wallpaperPlugin = el('source').value || null; save(); };
+el('every').onchange = () => { cfg.pluginSeconds = Number(el('every').value); save(); };
+
+const drawIconGrid = () => {
+  const grid = el('iconGrid');
+  grid.innerHTML = '';
+  const wanted = el('find').value.trim().toLowerCase().replace(/\s+/g, '_');
+  const from = el('pack').value;
+  icons.filter(i => (from === 'all' || i.p === from) && (!wanted || i.n.includes(wanted))).slice(0, 160).forEach(icon => {
+    const image = make('img', { loading: 'lazy', src: '/pack/icon?' + codePart() + '&pack=' + encodeURIComponent(icon.p) + '&name=' + encodeURIComponent(icon.n) });
+    const cell = make('div', { className: 'cell' }, [image, make('span', { textContent: icon.n })]);
+    cell.onclick = async () => {
+      if (!el('tvapp').value) { say('Choose an app first'); return; }
+      const done = await post('/pack/apply?pack=' + encodeURIComponent(icon.p) + '&name=' + encodeURIComponent(icon.n) + '&pkg=' + encodeURIComponent(el('tvapp').value));
+      say(done.ok ? appName(el('tvapp').value) + ': ' + done.result : done.error);
+    };
+    grid.appendChild(cell);
+  });
+  if (!grid.children.length) grid.appendChild(make('p', { textContent: icons.length ? 'No icons match that search.' : 'No icon libraries yet. Add one under Add-ons.' }));
+};
+const drawIcons = async () => {
+  fillSelect(el('tvapp'), apps.map(a => [a.pkg, a.label]), apps.length ? apps[0].pkg : '');
+  fillSelect(el('pack'), [['all', 'All icon libraries']].concat(packs.map(p => [p.pkg, p.label])), 'all');
+  const result = await api('/pack/icons?pack=all');
+  icons = result.ok ? result.icons : [];
+  el('tvapp').onchange();
+};
+el('tvapp').onchange = () => {
+  const chosen = el('tvapp').options[el('tvapp').selectedIndex];
+  el('find').value = chosen ? chosen.textContent.split(' ')[0].toLowerCase() : '';
+  drawIconGrid();
+};
+el('pack').onchange = drawIconGrid;
+el('find').oninput = drawIconGrid;
+el('resetCard').onclick = async () => {
+  const done = await post('/card/reset?pkg=' + encodeURIComponent(el('tvapp').value));
+  say(done.ok ? done.result : done.error);
+};
+
+const drawAddons = async () => {
+  const result = await api('/addons');
+  const list = el('addonList');
+  list.innerHTML = '';
+  let busy = false;
+  (result.ok ? result.addons : []).forEach(addon => {
+    if (addon.state.startsWith('Downloading') || addon.state === 'Looking it up') busy = true;
+    const icons = addon.kind === 'icons';
+    const action = make('button', { className: 'small' + (addon.ready ? ' plain' : ''), textContent: addon.ready ? (icons ? 'Remove' : 'Reinstall') : (icons ? 'Add' : 'Install on TV') });
+    action.onclick = async () => {
+      const done = await post((addon.ready && icons ? '/addons/remove' : '/addons/get') + '?id=' + addon.id);
+      say(addon.name + ': ' + (done.ok ? done.result : done.error));
+      drawAddons();
+    };
+    list.appendChild(make('div', { className: 'box' }, [
+      make('strong', { textContent: addon.name }),
+      make('p', { textContent: (icons ? 'Icon library' : 'Wallpaper plugin') + ' by ' + addon.author + '. Licence: ' + addon.licence }),
+      make('p', { textContent: 'Status: ' + addon.state }),
+      action,
+    ]));
+  });
+  if (busy && el('addons').classList.contains('on')) setTimeout(drawAddons, 2000);
+  if (!busy && cfg) { packs = (await api('/packs')).packs || []; plugins = (await api('/plugins')).plugins || []; }
+};
+
+const draw = name => {
+  if (!cfg) return;
+  if (name === 'wall') drawWall();
+  if (name === 'rows') drawRows();
+  if (name === 'look') drawLook();
+  if (name === 'icons') drawIcons();
+  if (name === 'addons') drawAddons();
+};
+document.querySelectorAll('#tabs button').forEach(button => {
+  button.onclick = () => {
+    if (!cfg && button.dataset.tab !== 'send') { say('Enter the code and press Connect first'); return; }
+    document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b === button));
+    document.querySelectorAll('section').forEach(s => s.classList.toggle('on', s.id === button.dataset.tab));
+    draw(button.dataset.tab);
+  };
+});
+
+const connect = async () => {
+  try {
+    const result = await api('/config');
+    if (!result.ok) { say(result.error); return; }
+    cfg = result.config;
+    apps = (await api('/apps')).apps || [];
+    plugins = (await api('/plugins')).plugins || [];
+    packs = (await api('/packs')).packs || [];
+    say('Connected to the TV');
+    status('Connected to the TV');
+  } catch (e) { say('Could not reach the TV'); status('Could not reach the TV'); }
+};
+el('connect').onclick = connect;
+if (scanned) connect();
+
+el('sendFiles').onclick = async () => {
+  const files = el('files').files;
+  if (!files.length) { say('Choose a file first'); return; }
+  for (const file of files) {
+    say('Sending ' + file.name);
+    try {
+      const done = await api('/upload?apply=' + el('apply').value + '&name=' + encodeURIComponent(file.name), { method: 'POST', body: file }, true);
+      say(file.name + ': ' + (done.ok ? done.result : done.error));
+    } catch (e) { say(file.name + ': could not reach the TV'); }
+  }
+};
+el('sendLink').onclick = async () => {
+  const link = el('link').value.trim();
+  if (!link) { say('Paste a link first'); return; }
+  say('Asking the TV to download it');
+  try {
+    const done = await api('/fetch?apply=' + el('apply').value + '&url=' + encodeURIComponent(link), { method: 'POST' }, true);
+    say(done.ok ? done.result : done.error);
+  } catch (e) { say('Could not reach the TV'); }
+};
+</script>
+</body>
+</html>

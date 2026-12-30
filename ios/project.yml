@@ -1,0 +1,38 @@
+name: OakLauncherCompanion
+options:
+  bundleIdPrefix: app.oak.launcher
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  OakLauncherCompanion:
+    type: application
+    platform: iOS
+    sources:
+      - OakLauncherCompanion
+    info:
+      path: OakLauncherCompanion/Info.plist
+      properties:
+        CFBundleDisplayName: Oak Launcher Companion
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: {}
+        NSLocalNetworkUsageDescription: Oak Launcher Companion finds your TV on your home network and sends files to it.
+        NSBonjourServices:
+          - _oak._tcp
+        CFBundleURLTypes:
+          - CFBundleURLName: app.oak.launcher.companion
+            CFBundleURLSchemes:
+              - oaklaunchercompanion
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+          NSAllowsArbitraryLoads: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.oak.launcher.companion
+        CODE_SIGN_STYLE: Automatic
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SWIFT_VERSION: "5.0"
