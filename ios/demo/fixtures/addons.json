@@ -1,0 +1,68 @@
+{
+ "ok": true,
+ "addons": [
+  {
+   "id": "projectivy-icons",
+   "name": "Projectivy Icon Pack",
+   "author": "SicMundus86",
+   "kind": "icons",
+   "licence": "No licence declared; its author says free for everyone",
+   "state": "Not added",
+   "ready": false
+  },
+  {
+   "id": "minimalist-icons",
+   "name": "Minimalist TV icons",
+   "author": "hqn-scl",
+   "kind": "icons",
+   "licence": "No licence declared",
+   "state": "Not added",
+   "ready": false
+  },
+  {
+   "id": "corebuilds-icons",
+   "name": "Core Builds icon pack",
+   "author": "brevityA",
+   "kind": "icons",
+   "licence": "MIT",
+   "state": "Added",
+   "ready": true
+  },
+  {
+   "id": "arcticons",
+   "name": "Arcticons line icons",
+   "author": "Arcticons Team",
+   "kind": "icons",
+   "licence": "GPL-3.0, icons CC BY-SA 4.0",
+   "state": "Not added",
+   "ready": false
+  },
+  {
+   "id": "overflight",
+   "name": "Overflight aerial wallpapers",
+   "author": "spocky",
+   "kind": "wallpaper",
+   "licence": "Apache-2.0",
+   "state": "Not installed",
+   "ready": false
+  },
+  {
+   "id": "trakt-backdrops",
+   "name": "Trakt list backdrops",
+   "author": "johnneerdael",
+   "kind": "wallpaper",
+   "licence": "Apache-2.0",
+   "state": "Not installed",
+   "ready": false
+  },
+  {
+   "id": "minimalistic-wallpaper",
+   "name": "Minimalistic wallpaper",
+   "author": "DenverCoder1",
+   "kind": "wallpaper",
+   "licence": "Apache-2.0",
+   "state": "Not installed",
+   "ready": false
+  }
+ ]
+}

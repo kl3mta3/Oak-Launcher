@@ -13,3 +13,4 @@ companion/build/
 play-service-account*.json
 ios/*.xcodeproj/
 ios/build/
+ios/out/

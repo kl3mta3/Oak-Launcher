@@ -1,0 +1,67 @@
+{
+ "wallpaper": null,
+ "wallpaperDim": 0.25,
+ "cards": {},
+ "order": [],
+ "hidden": [],
+ "takeHome": true,
+ "rows": [
+  {
+   "id": "r1",
+   "title": "Favourites",
+   "apps": [
+    "com.amazon.firebat",
+    "com.plexapp.android",
+    "com.tubitv.ott",
+    "com.amazon.bueller.music"
+   ],
+   "startMargin": 96,
+   "align": "LEFT",
+   "showTitle": true,
+   "topGap": 40,
+   "cardWidth": null,
+   "glowMode": 0,
+   "glowColor": null
+  },
+  {
+   "id": "r2",
+   "title": "Games",
+   "apps": [
+    "gamepass.fire.tv",
+    "com.valvesoftware.steamlink",
+    "com.limelight"
+   ],
+   "startMargin": 96,
+   "align": "LEFT",
+   "showTitle": true,
+   "topGap": 24,
+   "cardWidth": null,
+   "glowMode": 0,
+   "glowColor": null
+  }
+ ],
+ "showAllApps": false,
+ "cardWidth": 160,
+ "cardCorner": 20,
+ "tint": null,
+ "tintStrength": 0.3,
+ "links": [],
+ "clockRight": false,
+ "showClock": true,
+ "showBluetooth": true,
+ "showNetwork": true,
+ "showDeviceSettings": true,
+ "showAppNames": true,
+ "showRowTitles": true,
+ "rowsTop": 0,
+ "rowGap": 16,
+ "topBarFixed": false,
+ "homeScroll": false,
+ "glowColor": null,
+ "glowSize": 12,
+ "focusColor": -1,
+ "focusGlow": false,
+ "iconPack": "file:corebuilds-icons",
+ "wallpaperPlugin": null,
+ "pluginSeconds": 300
+}

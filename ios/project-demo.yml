@@ -1,0 +1,27 @@
+include:
+  - project.yml
+name: OakLauncherCompanionDemo
+targets:
+  OakLauncherCompanionUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - OakLauncherCompanionUITests
+    dependencies:
+      - target: OakLauncherCompanion
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.oak.launcher.companion.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: OakLauncherCompanion
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+schemes:
+  Demo:
+    build:
+      targets:
+        OakLauncherCompanion: all
+        OakLauncherCompanionUITests: [test]
+    test:
+      targets:
+        - OakLauncherCompanionUITests

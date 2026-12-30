@@ -1,0 +1,13 @@
+{
+ "ok": true,
+ "packs": [
+  {
+   "pkg": "dev.projectivy.blueprint.app",
+   "label": "Projectivy Icon Pack (installed app)"
+  },
+  {
+   "pkg": "file:corebuilds-icons",
+   "label": "Core Builds icon pack"
+  }
+ ]
+}

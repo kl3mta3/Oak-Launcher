@@ -1,0 +1,33 @@
+{
+ "ok": true,
+ "apps": [
+  {
+   "pkg": "com.amazon.firebat",
+   "label": "Prime Video"
+  },
+  {
+   "pkg": "com.plexapp.android",
+   "label": "Plex"
+  },
+  {
+   "pkg": "com.tubitv.ott",
+   "label": "Tubi"
+  },
+  {
+   "pkg": "com.amazon.bueller.music",
+   "label": "Amazon Music"
+  },
+  {
+   "pkg": "gamepass.fire.tv",
+   "label": "Xbox"
+  },
+  {
+   "pkg": "com.valvesoftware.steamlink",
+   "label": "Steam Link"
+  },
+  {
+   "pkg": "com.limelight",
+   "label": "Moonlight"
+  }
+ ]
+}

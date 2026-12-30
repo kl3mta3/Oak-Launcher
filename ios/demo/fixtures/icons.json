@@ -1,0 +1,69 @@
+{
+ "ok": true,
+ "icons": [
+  {
+   "p": "dev.projectivy.blueprint.app",
+   "n": "amazon_music"
+  },
+  {
+   "p": "dev.projectivy.blueprint.app",
+   "n": "moonlight"
+  },
+  {
+   "p": "dev.projectivy.blueprint.app",
+   "n": "plex"
+  },
+  {
+   "p": "dev.projectivy.blueprint.app",
+   "n": "plexamp"
+  },
+  {
+   "p": "dev.projectivy.blueprint.app",
+   "n": "prime_video"
+  },
+  {
+   "p": "dev.projectivy.blueprint.app",
+   "n": "steam_link"
+  },
+  {
+   "p": "dev.projectivy.blueprint.app",
+   "n": "tubi"
+  },
+  {
+   "p": "file:corebuilds-icons",
+   "n": "moonlight_banner"
+  },
+  {
+   "p": "file:corebuilds-icons",
+   "n": "music_banner"
+  },
+  {
+   "p": "file:corebuilds-icons",
+   "n": "plex_banner"
+  },
+  {
+   "p": "file:corebuilds-icons",
+   "n": "plexamp_banner"
+  },
+  {
+   "p": "file:corebuilds-icons",
+   "n": "primevideo_banner"
+  },
+  {
+   "p": "file:corebuilds-icons",
+   "n": "steam_link_banner"
+  },
+  {
+   "p": "file:corebuilds-icons",
+   "n": "tubi_banner"
+  },
+  {
+   "p": "file:corebuilds-icons",
+   "n": "tvmusic_banner"
+  },
+  {
+   "p": "file:corebuilds-icons",
+   "n": "xbox_banner"
+  }
+ ]
+}

@@ -253,6 +253,11 @@ const picker = (label, options, value, onChange) => {
   box.onchange = () => onChange(box.value);
   return make('div', {}, [make('label', { textContent: label }), box]);
 };
+const textBox = (label, value, hint, onChange) => {
+  const input = make('input', { value: value, placeholder: hint });
+  input.onchange = () => onChange(input.value);
+  return make('div', {}, [make('label', { textContent: label }), input]);
+};
 const colourPicker = (label, value, allowNone, onChange) => {
   const options = colours.filter(c => allowNone || c[1] !== null).map(c => [c[1] === null ? '' : String(c[1]), c[0]]);
   return picker(label, options, value, text => onChange(text === '' ? null : Number(text)));
@@ -281,6 +286,10 @@ const drawLook = () => {
     toggle('Home screen scrolling', cfg.homeScroll, v => set('homeScroll', v)),
     toggle('Show the clock', cfg.showClock, v => set('showClock', v)),
     toggle('Clock on the right', cfg.clockRight, v => set('clockRight', v)),
+    toggle('Show the weather', cfg.showWeather, v => set('showWeather', v)),
+    picker('Weather position', [['LEFT', 'Left'], ['CENTER', 'Center'], ['RIGHT', 'Right']], cfg.weatherSide || 'RIGHT', v => set('weatherSide', v)),
+    textBox('Weather city (leave empty for automatic)', cfg.weatherPlace || '', 'Chicago', v => set('weatherPlace', v.trim())),
+    toggle('Temperature in Celsius', cfg.weatherCelsius, v => set('weatherCelsius', v)),
   ].forEach(node => list.appendChild(node));
   fillSelect(el('iconPack'), [['', 'Off']].concat(packs.map(p => [p.pkg, p.label])), cfg.iconPack);
 };

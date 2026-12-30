@@ -68,6 +68,10 @@ data class LauncherConfig(
     val iconPack: String? = null,
     val wallpaperPlugin: String? = null,
     val pluginSeconds: Int = 300,
+    val showWeather: Boolean = false,
+    val weatherSide: String = "RIGHT",
+    val weatherPlace: String = "",
+    val weatherCelsius: Boolean = false,
 )
 
 object MediaTypes {

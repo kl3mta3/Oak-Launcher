@@ -381,19 +381,24 @@ fun HomeScreen(
         val defaultSpec = LocalBringIntoViewSpec.current
         var barHeight by remember { mutableStateOf(0) }
         val topBar: @Composable () -> Unit = {
-            Row(
-                Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 24.dp, bottom = 10.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                if (config.clockRight) {
-                    GearButton({ gearOpen = true })
-                    Spacer(Modifier.weight(1f))
-                    if (config.showClock) Clock()
-                } else {
-                    if (config.showClock) Clock()
-                    Spacer(Modifier.weight(1f))
-                    GearButton({ gearOpen = true })
+            val weatherAt = if (config.showWeather) config.weatherSide else ""
+            Box(Modifier.fillMaxWidth().padding(start = 48.dp, end = 48.dp, top = 24.dp, bottom = 10.dp)) {
+                Column(
+                    Modifier.align(Alignment.TopStart),
+                    horizontalAlignment = Alignment.Start,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (config.clockRight) GearButton({ gearOpen = true }) else if (config.showClock) Clock()
+                    if (weatherAt == "LEFT") WeatherBadge(config)
+                }
+                if (weatherAt == "CENTER") WeatherBadge(config, Modifier.align(Alignment.TopCenter))
+                Column(
+                    Modifier.align(Alignment.TopEnd),
+                    horizontalAlignment = Alignment.End,
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (config.clockRight) { if (config.showClock) Clock() } else GearButton({ gearOpen = true })
+                    if (weatherAt == "RIGHT") WeatherBadge(config)
                 }
             }
         }
@@ -846,6 +851,34 @@ fun SettingsScreen(config: LauncherConfig, nav: Nav) {
                 ConfigStore.update { it.copy(showClock = !it.showClock) }
             },
         )
+        add(
+            Item.Action("Show the weather", if (config.showWeather) "On" else "Off") {
+                ConfigStore.update { it.copy(showWeather = !it.showWeather) }
+            },
+        )
+        if (config.showWeather) {
+            val sides = listOf("LEFT", "CENTER", "RIGHT")
+            add(
+                Item.Action("Weather position", config.weatherSide.lowercase().replaceFirstChar { it.uppercase() }) {
+                    ConfigStore.update { it.copy(weatherSide = sides[(sides.indexOf(it.weatherSide) + 1) % sides.size]) }
+                },
+            )
+            add(
+                Item.Action(
+                    "Weather location",
+                    if (config.weatherPlace.isBlank()) "Automatic, from this TV's internet connection" else config.weatherPlace,
+                ) {
+                    promptText(context, "City name. Leave empty for automatic", config.weatherPlace, "Chicago") { place ->
+                        ConfigStore.update { it.copy(weatherPlace = place) }
+                    }
+                },
+            )
+            add(
+                Item.Action("Temperature", if (config.weatherCelsius) "Celsius" else "Fahrenheit") {
+                    ConfigStore.update { it.copy(weatherCelsius = !it.weatherCelsius) }
+                },
+            )
+        }
         add(
             Item.Action("Show the Bluetooth button", if (config.showBluetooth) "On" else "Off") {
                 ConfigStore.update { it.copy(showBluetooth = !it.showBluetooth) }
