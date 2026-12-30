@@ -6,12 +6,12 @@ plugins {
 
 android {
     namespace = "app.oak.launcher.companion"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "app.oak.launcher.companion"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = System.getenv("OAK_VERSION_CODE")?.toIntOrNull() ?: 1
         versionName = System.getenv("OAK_VERSION_NAME") ?: "0.1"
     }

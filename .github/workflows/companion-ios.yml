@@ -29,7 +29,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: xcode-27
     defaults:
       run:
         working-directory: ios
@@ -41,6 +41,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - name: Use the newest Xcode on this machine
+        run: |
+          NEWEST=$(ls -d /Applications/Xcode_*.app 2>/dev/null | grep -v -i beta | sort -V | tail -n 1 || true)
+          if [ -n "$NEWEST" ]; then
+            sudo xcode-select -s "$NEWEST"
+          fi
+          xcodebuild -version
+          SDK=$(xcrun --sdk iphoneos --show-sdk-version)
+          echo "iPhone SDK $SDK"
+          if [ "${SDK%%.*}" -lt 27 ]; then
+            echo "::warning::This machine's iPhone SDK is $SDK. From April 2027 Apple only accepts uploads built with the iOS 27 SDK or later."
+          fi
 
       - name: Install XcodeGen
         run: brew install xcodegen

@@ -40,6 +40,13 @@ on:
           - alpha
           - beta
           - production
+      play_status:
+        description: Use draft until the app has been published once in the Play Console
+        type: choice
+        default: draft
+        options:
+          - draft
+          - completed
 
 permissions:
   contents: write
@@ -134,5 +141,5 @@ jobs:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: app.oak.launcher.companion
           releaseFiles: companion/build/outputs/bundle/release/companion-release.aab
-          track: ${{ inputs.play_track }}
-          status: completed
+          tracks: ${{ inputs.play_track }}
+          status: ${{ inputs.play_status }}
