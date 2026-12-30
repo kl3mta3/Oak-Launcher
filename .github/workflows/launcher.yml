@@ -147,22 +147,50 @@ jobs:
           echo "::add-mask::$TOKEN"
           echo "Logged in to Amazon"
           AUTH="Authorization: Bearer $TOKEN"
-          etag() { curl -sS --fail-with-body -D - -o /dev/null -H "$AUTH" "$1" | tr -d '\r' | awk 'tolower($1)=="etag:"{print $2}'; }
-          EDIT=$(curl -sS --fail-with-body -H "$AUTH" "$BASE/edits" | jq -r '.id // empty')
+          BODY=$(mktemp)
+          HEAD=$(mktemp)
+          call() {
+            WHAT="$1"; shift
+            CODE=$(curl -sS -o "$BODY" -D "$HEAD" -w '%{http_code}' -H "$AUTH" "$@") || CODE=000
+            echo "$WHAT: HTTP $CODE"
+            if [ "$CODE" -lt 200 ] || [ "$CODE" -ge 300 ]; then
+              echo "::error::Amazon answered $CODE on the step: $WHAT"
+              echo "Amazon's reply:"
+              cat "$BODY"
+              echo
+              if [ "$CODE" = "412" ]; then
+                echo "::error::Amazon's documentation says 412 means the app is pending and might be in review, and that it cannot be updated through the API until it is live. Check App Status in the Developer Console."
+              fi
+              exit 1
+            fi
+          }
+          etag() { tr -d '\r' < "$HEAD" | awk 'tolower($1)=="etag:"{print $2}'; }
+          CODE=$(curl -sS -o "$BODY" -w '%{http_code}' -H "$AUTH" "$BASE/edits") || CODE=000
+          echo "Look for an open edit: HTTP $CODE"
+          EDIT=$(jq -r '.id // empty' "$BODY" 2>/dev/null || true)
           if [ -z "$EDIT" ]; then
-            EDIT=$(curl -sS --fail-with-body -X POST -H "$AUTH" "$BASE/edits" | jq -r .id)
+            call "Create an edit" -X POST "$BASE/edits"
+            EDIT=$(jq -r '.id // empty' "$BODY")
           fi
-          APK_ID=$(curl -sS --fail-with-body -H "$AUTH" "$BASE/edits/$EDIT/apks" | jq -r '.[0].id // empty')
+          if [ -z "$EDIT" ]; then
+            echo "::error::Amazon gave no edit to work in. Its reply:"
+            cat "$BODY"
+            exit 1
+          fi
+          call "List the APKs in the edit" "$BASE/edits/$EDIT/apks"
+          APK_ID=$(jq -r '.[0].id // empty' "$BODY")
           if [ -n "$APK_ID" ]; then
-            curl -sS --fail-with-body -X PUT -H "$AUTH" \
-              -H "If-Match: $(etag "$BASE/edits/$EDIT/apks/$APK_ID")" \
+            call "Read the current APK" "$BASE/edits/$EDIT/apks/$APK_ID"
+            call "Replace the APK" -X PUT \
+              -H "If-Match: $(etag)" \
               -H "Content-Type: application/vnd.android.package-archive" \
               --data-binary "@$APK" "$BASE/edits/$EDIT/apks/$APK_ID/replace"
           else
-            curl -sS --fail-with-body -X POST -H "$AUTH" \
+            call "Upload the APK" -X POST \
               -H "Content-Type: application/vnd.android.package-archive" \
               --data-binary "@$APK" "$BASE/edits/$EDIT/apks/upload"
           fi
-          curl -sS --fail-with-body -X POST -H "$AUTH" "$BASE/edits/$EDIT/validate"
-          curl -sS --fail-with-body -X POST -H "$AUTH" \
-            -H "If-Match: $(etag "$BASE/edits/$EDIT")" "$BASE/edits/$EDIT/commit"
+          call "Validate the edit" -X POST "$BASE/edits/$EDIT/validate"
+          call "Read the edit" "$BASE/edits/$EDIT"
+          call "Commit the edit" -X POST -H "If-Match: $(etag)" "$BASE/edits/$EDIT/commit"
+          echo "Sent to Amazon"

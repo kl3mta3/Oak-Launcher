@@ -1531,6 +1531,13 @@ fun HiddenScreen(apps: List<AppEntry>, config: LauncherConfig) {
     MenuList("Hidden apps", items, focusKey = hidden.size)
 }
 
+private fun storagePermissions(): Array<String> =
+    if (android.os.Build.VERSION.SDK_INT >= 33) {
+        arrayOf(Manifest.permission.READ_MEDIA_IMAGES, Manifest.permission.READ_MEDIA_VIDEO)
+    } else {
+        arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
+    }
+
 private fun storageRoots(): List<File> {
     val roots = ArrayList<File>()
     roots.add(Environment.getExternalStorageDirectory())
@@ -1670,11 +1677,14 @@ fun PickScreen(target: PickTarget, config: LauncherConfig, nav: Nav) {
     val scope = rememberCoroutineScope()
     var granted by remember {
         mutableStateOf(
-            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) ==
-                PackageManager.PERMISSION_GRANTED,
+            storagePermissions().all {
+                ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+            },
         )
     }
-    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted = it }
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+        granted = result.values.all { it }
+    }
 
     val roots = remember(granted) { storageRoots() }
     var dir by remember { mutableStateOf<File?>(null) }
@@ -1822,7 +1832,7 @@ fun PickScreen(target: PickTarget, config: LauncherConfig, nav: Nav) {
                 if (!granted) {
                     add(
                         Item.Action("Allow file access", "Oak needs this to read your pictures and videos") {
-                            ask.launch(Manifest.permission.READ_EXTERNAL_STORAGE)
+                            ask.launch(storagePermissions())
                         },
                     )
                 } else {
