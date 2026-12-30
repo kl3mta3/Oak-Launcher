@@ -23,10 +23,17 @@ on:
         description: Launcher version shown to users, for example 0.2
         required: false
         default: "0.1"
+      make_release:
+        description: Create a GitHub release for this launcher build
+        type: boolean
+        default: true
       publish_amazon:
         description: Submit Oak Launcher to the Amazon Appstore
         type: boolean
         default: false
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -37,6 +44,8 @@ jobs:
       OAK_VERSION_NAME: ${{ inputs.version_name || '0.1' }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - uses: actions/setup-java@v4
         with:
@@ -75,6 +84,31 @@ jobs:
           if-no-files-found: error
           path: app/build/outputs/apk/**/*.apk
 
+      - name: Create the launcher release
+        if: github.event_name == 'workflow_dispatch' && inputs.make_release && env.HAS_KEYSTORE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          TAG="launcher-v${OAK_VERSION_NAME}-b${OAK_VERSION_CODE}"
+          PREV=$(git tag --list 'launcher-v*' --sort=-creatordate | head -n 1)
+          {
+            echo "Oak Launcher ${OAK_VERSION_NAME}, build ${OAK_VERSION_CODE}, for Fire TV and Android TV."
+            echo
+            if [ -n "$PREV" ]; then
+              echo "Changes since ${PREV}:"
+              echo
+              git log "${PREV}..HEAD" --pretty='- %s' -- app gradle build.gradle.kts settings.gradle.kts gradle.properties
+            else
+              echo "First launcher release."
+            fi
+          } > "$RUNNER_TEMP/notes.md"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/OakLauncher-${OAK_VERSION_NAME}-b${OAK_VERSION_CODE}.apk"
+          gh release create "$TAG" \
+            --title "Oak Launcher ${OAK_VERSION_NAME} (build ${OAK_VERSION_CODE})" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --target "$GITHUB_SHA" \
+            "$RUNNER_TEMP/OakLauncher-${OAK_VERSION_NAME}-b${OAK_VERSION_CODE}.apk"
       - name: Submit Oak Launcher to the Amazon Appstore
         if: github.event_name == 'workflow_dispatch' && inputs.publish_amazon && env.HAS_KEYSTORE == 'true'
         env:
@@ -84,12 +118,34 @@ jobs:
         run: |
           set -euo pipefail
           APK=app/build/outputs/apk/release/app-release.apk
-          BASE="https://developer.amazon.com/api/appstore/v1/applications/$AMAZON_APP_ID"
-          TOKEN=$(curl -sS --fail-with-body -X POST https://api.amazon.com/auth/o2/token \
+          clean() { printf '%s' "$1" | tr -d ' \t\r\n'; }
+          CLIENT_ID=$(clean "$AMAZON_CLIENT_ID")
+          CLIENT_SECRET=$(clean "$AMAZON_CLIENT_SECRET")
+          APP_ID=$(clean "$AMAZON_APP_ID")
+          echo "AMAZON_CLIENT_ID has ${#CLIENT_ID} characters"
+          echo "AMAZON_CLIENT_SECRET has ${#CLIENT_SECRET} characters"
+          echo "AMAZON_APP_ID has ${#APP_ID} characters"
+          if [ -z "$CLIENT_ID" ] || [ -z "$CLIENT_SECRET" ] || [ -z "$APP_ID" ]; then
+            echo "::error::One of the Amazon secrets reached this step with no characters. See the three lines above."
+            exit 1
+          fi
+          case "$CLIENT_ID" in
+            amzn1.application-oa2-client.*) ;;
+            *) echo "::warning::AMAZON_CLIENT_ID does not start with amzn1.application-oa2-client. It should be the Client ID from the security profile's Web Settings tab." ;;
+          esac
+          BASE="https://developer.amazon.com/api/appstore/v1/applications/$APP_ID"
+          LOGIN=$(curl -sS -X POST https://api.amazon.com/auth/o2/token \
             -d grant_type=client_credentials \
-            -d client_id="$AMAZON_CLIENT_ID" \
-            -d client_secret="$AMAZON_CLIENT_SECRET" \
-            -d scope=appstore::apps:readwrite | jq -r .access_token)
+            --data-urlencode client_id="$CLIENT_ID" \
+            --data-urlencode client_secret="$CLIENT_SECRET" \
+            -d scope=appstore::apps:readwrite)
+          TOKEN=$(echo "$LOGIN" | jq -r '.access_token // empty')
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Amazon refused the login: $(echo "$LOGIN" | jq -r '.error // "no error code"'): $(echo "$LOGIN" | jq -r '.error_description // "no reason given"')"
+            exit 1
+          fi
+          echo "::add-mask::$TOKEN"
+          echo "Logged in to Amazon"
           AUTH="Authorization: Bearer $TOKEN"
           etag() { curl -sS --fail-with-body -D - -o /dev/null -H "$AUTH" "$1" | tr -d '\r' | awk 'tolower($1)=="etag:"{print $2}'; }
           EDIT=$(curl -sS --fail-with-body -H "$AUTH" "$BASE/edits" | jq -r '.id // empty')

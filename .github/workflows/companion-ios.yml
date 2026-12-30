@@ -12,13 +12,20 @@ on:
   workflow_dispatch:
     inputs:
       version_name:
-        description: Version shown to users, for example 0.2
+        description: Companion version shown to users, for example 0.2
         required: false
         default: "0.1"
+      make_release:
+        description: Add this build to the shared companion GitHub release
+        type: boolean
+        default: true
       upload_testflight:
         description: Upload Oak Launcher Companion to TestFlight
         type: boolean
         default: false
+
+permissions:
+  contents: write
 
 jobs:
   build:
@@ -29,8 +36,11 @@ jobs:
     env:
       VERSION_NAME: ${{ inputs.version_name || '0.1' }}
       BUILD_NUMBER: ${{ github.run_number }}
+      SIGNED_BUILD: ${{ github.event_name == 'workflow_dispatch' && (inputs.make_release || inputs.upload_testflight) && (secrets.APP_STORE_CONNECT_KEY_BASE64 != '' || secrets.APPLE_API_PRIVATE_KEY != '') }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -51,18 +61,34 @@ jobs:
             CODE_SIGNING_ALLOWED=NO
 
       - name: Restore the App Store Connect key
-        if: github.event_name == 'workflow_dispatch' && inputs.upload_testflight
+        if: env.SIGNED_BUILD == 'true'
         env:
-          KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_KEY_BASE64 }}
+          KEY_BASE64: ${{ secrets.APP_STORE_CONNECT_KEY_BASE64 || secrets.APPLE_API_PRIVATE_KEY }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID || secrets.APPLE_API_KEY_ID }}
         run: |
-          mkdir -p "$RUNNER_TEMP/keys"
-          echo "$KEY_BASE64" | base64 --decode > "$RUNNER_TEMP/keys/AuthKey.p8"
+          set -euo pipefail
+          if [ -z "$KEY_ID" ]; then
+            echo "::error::The repository secret APP_STORE_CONNECT_KEY_ID is missing or empty."
+            exit 1
+          fi
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          KEY_FILE="$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8"
+          GIVEN=$(printf '%s' "$KEY_BASE64" | sed 's/\\n/\n/g' | tr -d '\r' | sed -e "s/^[\"']//" -e "s/[\"']$//")
+          if printf '%s' "$GIVEN" | grep -q "BEGIN PRIVATE KEY"; then
+            printf '%s\n' "$GIVEN" > "$KEY_FILE"
+          else
+            printf '%s' "$KEY_BASE64" | tr -d ' \r\n' | base64 --decode > "$KEY_FILE" || true
+          fi
+          if ! grep -q "BEGIN PRIVATE KEY" "$KEY_FILE"; then
+            echo "::error::APP_STORE_CONNECT_KEY_BASE64 is not a valid App Store Connect .p8 key. Paste the .p8 file's full text, or its base64 encoding."
+            exit 1
+          fi
 
       - name: Archive
-        if: github.event_name == 'workflow_dispatch' && inputs.upload_testflight
+        if: env.SIGNED_BUILD == 'true'
         env:
-          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID || secrets.APPLE_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID || secrets.APPLE_API_ISSUER }}
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           xcodebuild archive \
@@ -71,18 +97,18 @@ jobs:
             -destination 'generic/platform=iOS' \
             -archivePath build/OakLauncherCompanion.xcarchive \
             -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
+            -authenticationKeyPath "$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8" \
             -authenticationKeyID "$KEY_ID" \
             -authenticationKeyIssuerID "$ISSUER_ID" \
             DEVELOPMENT_TEAM="$TEAM_ID" \
             MARKETING_VERSION="$VERSION_NAME" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER"
 
-      - name: Upload to TestFlight
-        if: github.event_name == 'workflow_dispatch' && inputs.upload_testflight
+      - name: Export the app file
+        if: env.SIGNED_BUILD == 'true'
         env:
-          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
-          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID || secrets.APPLE_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID || secrets.APPLE_API_ISSUER }}
           TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
           /usr/libexec/PlistBuddy -c "Set :teamID $TEAM_ID" ExportOptions.plist
@@ -91,6 +117,49 @@ jobs:
             -exportOptionsPlist ExportOptions.plist \
             -exportPath build/export \
             -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey.p8" \
+            -authenticationKeyPath "$HOME/.appstoreconnect/private_keys/AuthKey_${KEY_ID}.p8" \
             -authenticationKeyID "$KEY_ID" \
             -authenticationKeyIssuerID "$ISSUER_ID"
+          ls build/export
+
+      - name: Add the iPhone companion to the shared release
+        if: env.SIGNED_BUILD == 'true' && inputs.make_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version_name || '0.1' }}
+        run: |
+          set -euo pipefail
+          TAG="companion-v${VERSION}"
+          PREV=$(git tag --list 'companion-v*' --sort=-creatordate | grep -v -x "$TAG" | head -n 1 || true)
+          {
+            echo "Oak Launcher Companion ${VERSION} for Android and iPhone."
+            echo
+            if [ -n "$PREV" ]; then
+              echo "Changes since ${PREV}:"
+              echo
+              git log "${PREV}..HEAD" --pretty='- %s' -- companion ios
+            else
+              echo "First companion release."
+            fi
+          } > "$RUNNER_TEMP/notes.md"
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            if ! gh release create "$TAG" \
+              --title "Oak Launcher Companion ${VERSION}" \
+              --notes-file "$RUNNER_TEMP/notes.md" \
+              --target "$GITHUB_SHA"; then
+              sleep 8
+              gh release view "$TAG" > /dev/null
+            fi
+          fi
+          IPA=$(ls build/export/*.ipa | head -n 1)
+          cp "$IPA" "$RUNNER_TEMP/OakLauncherCompanion-${VERSION}-ios.ipa"
+          gh release upload "$TAG" "$RUNNER_TEMP/OakLauncherCompanion-${VERSION}-ios.ipa" --clobber
+
+      - name: Upload to TestFlight
+        if: env.SIGNED_BUILD == 'true' && inputs.upload_testflight
+        env:
+          KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID || secrets.APPLE_API_KEY_ID }}
+          ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID || secrets.APPLE_API_ISSUER }}
+        run: |
+          IPA=$(ls build/export/*.ipa | head -n 1)
+          xcrun altool --upload-app --type ios -f "$IPA" --apiKey "$KEY_ID" --apiIssuer "$ISSUER_ID"
