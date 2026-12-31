@@ -515,7 +515,7 @@ fun SendScreen(
     }
 }
 
-private const val PRIVACY_POLICY = "https://kl3mta3.github.io/Oak-Launcher/privacy.html"
+private const val PRIVACY_POLICY = "https://oaklauncher.app/privacy.html"
 
 private class ConnectionNote(val host: String, val text: String, val good: Boolean)
 

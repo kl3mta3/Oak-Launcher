@@ -228,7 +228,7 @@ struct ContentView: View {
                 .glassRow()
                 }
 
-                if let policy = URL(string: "https://kl3mta3.github.io/Oak-Launcher/privacy.html") {
+                if let policy = URL(string: "https://oaklauncher.app/privacy.html") {
                     Section {
                         Link("Privacy policy", destination: policy)
                     }
