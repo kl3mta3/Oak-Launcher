@@ -119,21 +119,21 @@ final class DemoTests: XCTestCase {
         pause(1.5)
 
         let connected = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Connected to Oak'")).firstMatch
+        if connected.waitForExistence(timeout: 10) {
+            mark("connected shown")
+        } else {
+            XCTFail("did not connect")
+            dump("after check")
+        }
+        pause(2.5)
         if app.keyboards.firstMatch.exists {
             app.navigationBars.firstMatch.tap()
             pause(0.4)
         }
         let form = app.collectionViews.firstMatch.exists ? app.collectionViews.firstMatch : app.tables.firstMatch
-        if !look(for: connected, in: form, from: 0.55, to: 0.25) {
-            XCTFail("did not connect")
-            dump("after check")
-        }
-        reveal(connected, in: form)
-        mark("connected shown")
-        pause(2.5)
 
         let open = app.buttons["Open the editor"]
-        XCTAssertTrue(look(for: open, in: form, from: 0.35, to: 0.65), "open editor")
+        XCTAssertTrue(look(for: open, in: form, from: 0.55, to: 0.25), "open editor")
         reveal(open, in: form)
         pause(0.8)
         mark("open editor")

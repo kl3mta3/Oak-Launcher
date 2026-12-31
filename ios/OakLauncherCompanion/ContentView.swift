@@ -94,6 +94,12 @@ struct PanelView: UIViewRepresentable {
     func updateUIView(_ view: WKWebView, context: Context) {}
 }
 
+struct ConnectionNote {
+    let host: String
+    let text: String
+    let good: Bool
+}
+
 struct ContentView: View {
     @AppStorage("host") private var host = ""
     @AppStorage("code") private var code = ""
@@ -107,6 +113,8 @@ struct ContentView: View {
     @State private var photos: [PhotosPickerItem] = []
     @State private var showFiles = false
     @State private var showPanel = false
+    @State private var note: ConnectionNote?
+    @State private var checking = false
 
     var body: some View {
         NavigationStack {
@@ -147,11 +155,20 @@ struct ContentView: View {
                         .keyboardType(.URL)
                     TextField("Code from Oak settings, Phone link", text: $code)
                         .keyboardType(.numberPad)
-                    Button("Check connection") {
-                        Task {
-                            let name = await OakClient.info(host: host)
-                            say(name == nil ? "No Oak found at that address" : "Connected to Oak on \(name ?? "")")
+                    Button("Check connection") { checkConnection() }
+                        .disabled(checking)
+                    if checking {
+                        HStack(spacing: 10) {
+                            ProgressView()
+                            Text("Checking").font(.subheadline)
                         }
+                    } else if let note, note.host == host {
+                        HStack(spacing: 10) {
+                            Image(systemName: note.good ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                                .accessibilityHidden(true)
+                            Text(note.text).font(.subheadline)
+                        }
+                        .foregroundStyle(note.good ? Color.oakGold : Color.orange)
                     }
                 }
                 .glassRow()
@@ -232,7 +249,7 @@ struct ContentView: View {
             if let scannedCode = items.first(where: { $0.name == "code" })?.value, !scannedCode.isEmpty {
                 code = scannedCode
             }
-            say("Paired with the TV at \(scannedHost)")
+            note = ConnectionNote(host: scannedHost, text: "Paired with the TV at \(scannedHost)", good: true)
         }
         .onChange(of: apply) { value in
             if value == "card" && apps.isEmpty {
@@ -254,6 +271,19 @@ struct ContentView: View {
             if case .success(let urls) = result {
                 Task { await sendFiles(urls) }
             }
+        }
+    }
+
+    private func checkConnection() {
+        let asked = host
+        checking = true
+        Task {
+            if let name = await OakClient.info(host: asked) {
+                note = ConnectionNote(host: asked, text: "Connected to Oak on \(name)", good: true)
+            } else {
+                note = ConnectionNote(host: asked, text: "No Oak found at that address", good: false)
+            }
+            checking = false
         }
     }
 
