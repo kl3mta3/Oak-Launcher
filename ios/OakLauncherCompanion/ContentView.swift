@@ -227,6 +227,13 @@ struct ContentView: View {
                     }
                 .glassRow()
                 }
+
+                if let policy = URL(string: "https://kl3mta3.github.io/Oak-Launcher/privacy.html") {
+                    Section {
+                        Link("Privacy policy", destination: policy)
+                    }
+                    .glassRow()
+                }
             }
             .navigationTitle("Oak Launcher Companion")
             .scrollContentBackground(.hidden)

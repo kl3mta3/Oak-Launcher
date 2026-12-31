@@ -204,6 +204,8 @@ fun SendScreen(
     var progress by remember { mutableStateOf(0f) }
     val found = remember { mutableStateListOf<FoundTv>() }
     val log = remember { mutableStateListOf<String>() }
+    var note by remember { mutableStateOf<ConnectionNote?>(null) }
+    var checking by remember { mutableStateOf(false) }
 
     fun save() {
         prefs.edit().putString("host", host).putString("code", code).apply()
@@ -218,7 +220,7 @@ fun SendScreen(
             host = paired.first
             if (paired.second.isNotEmpty()) code = paired.second
             save()
-            say("Paired with the TV at ${paired.first}")
+            note = ConnectionNote(paired.first, "Paired with the TV at ${paired.first}", true)
         }
     }
 
@@ -404,14 +406,33 @@ fun SendScreen(
             GlassButton(
                 "Check connection",
                 onClick = {
+                    val asked = host
+                    checking = true
                     scope.launch {
-                        val name = withContext(Dispatchers.IO) { OakClient.info(host) }
-                        say(if (name == null) "No Oak found at that address" else "Connected to Oak on $name")
+                        val name = withContext(Dispatchers.IO) { OakClient.info(asked) }
+                        note = if (name == null) {
+                            ConnectionNote(asked, "No Oak found at that address", false)
+                        } else {
+                            ConnectionNote(asked, "Connected to Oak on $name", true)
+                        }
+                        checking = false
                         if (name != null) save()
                     }
                 },
+                enabled = !checking,
                 primary = false,
             )
+            val shown = note
+            if (checking) {
+                Text("Checking", color = OakSoft, fontSize = 15.sp)
+            } else if (shown != null && shown.host == host) {
+                Text(
+                    (if (shown.good) "\u2713  " else "!  ") + shown.text,
+                    color = if (shown.good) OakGold else Color(0xFFFFA04D),
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
 
         GlassCard {
@@ -477,8 +498,26 @@ fun SendScreen(
             )
         }
         log.forEach { line -> Text(line, color = OakSoft, fontSize = 13.sp) }
+        Text(
+            "Privacy policy",
+            color = OakGold,
+            fontSize = 15.sp,
+            modifier = Modifier
+                .clickable {
+                    try {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY)))
+                    } catch (e: Exception) {
+                        say("The privacy policy is at $PRIVACY_POLICY")
+                    }
+                }
+                .padding(vertical = 14.dp),
+        )
     }
 }
+
+private const val PRIVACY_POLICY = "https://kl3mta3.github.io/Oak-Launcher/privacy.html"
+
+private class ConnectionNote(val host: String, val text: String, val good: Boolean)
 
 val OakGold = Color(0xFFE2CD78)
 val OakSoft = Color(0xFFC9D6BD)

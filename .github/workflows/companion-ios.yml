@@ -16,7 +16,7 @@ on:
         required: false
         default: "0.1"
       make_release:
-        description: Add this build to the shared companion GitHub release
+        description: Add the iPhone sideload file to the shared companion GitHub release
         type: boolean
         default: true
       upload_testflight:
@@ -36,7 +36,7 @@ jobs:
     env:
       VERSION_NAME: ${{ inputs.version_name || '0.1' }}
       BUILD_NUMBER: ${{ github.run_number }}
-      SIGNED_BUILD: ${{ github.event_name == 'workflow_dispatch' && (inputs.make_release || inputs.upload_testflight) && (secrets.APP_STORE_CONNECT_KEY_BASE64 != '' || secrets.APPLE_API_PRIVATE_KEY != '') }}
+      SIGNED_BUILD: ${{ github.event_name == 'workflow_dispatch' && inputs.upload_testflight && (secrets.APP_STORE_CONNECT_KEY_BASE64 != '' || secrets.APPLE_API_PRIVATE_KEY != '') }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -72,6 +72,76 @@ jobs:
             MARKETING_VERSION="$VERSION_NAME" \
             CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
             CODE_SIGNING_ALLOWED=NO
+
+      - name: Build the sideload file
+        run: |
+          set -euo pipefail
+          xcodebuild build \
+            -project OakLauncherCompanion.xcodeproj \
+            -scheme OakLauncherCompanion \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/device \
+            MARKETING_VERSION="$VERSION_NAME" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" \
+            CODE_SIGNING_ALLOWED=NO
+          APP="build/device/Build/Products/Release-iphoneos/OakLauncherCompanion.app"
+          lipo -archs "$APP/OakLauncherCompanion" | grep -q arm64
+          FOUND=$(/usr/libexec/PlistBuddy -c "Print :CFBundleIdentifier" "$APP/Info.plist")
+          if [ "$FOUND" != "app.oak.launcher.companion" ]; then
+            echo "::error::The sideload build has the bundle ID $FOUND."
+            exit 1
+          fi
+          rm -rf build/sideload
+          mkdir -p build/sideload/Payload
+          cp -R "$APP" build/sideload/Payload/
+          cd build/sideload
+          zip -q -r -y "OakLauncherCompanion-${VERSION_NAME}-ios-sideload.ipa" Payload
+          rm -rf Payload
+          unzip -l "OakLauncherCompanion-${VERSION_NAME}-ios-sideload.ipa" | grep "Payload/OakLauncherCompanion.app/Info.plist"
+
+      - name: Keep the sideload file
+        uses: actions/upload-artifact@v4
+        with:
+          name: oak-launcher-companion-ios-sideload-${{ github.run_number }}
+          if-no-files-found: error
+          path: ios/build/sideload/*.ipa
+
+      - name: Add the iPhone companion to the shared release
+        if: github.event_name == 'workflow_dispatch' && inputs.make_release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version_name || '0.1' }}
+        run: |
+          set -euo pipefail
+          TAG="companion-v${VERSION}"
+          PREV=$(git tag --list 'companion-v*' --sort=-creatordate | grep -v -x "$TAG" | head -n 1 || true)
+          {
+            echo "Oak Launcher Companion ${VERSION} for Android and iPhone."
+            echo
+            if [ -n "$PREV" ]; then
+              echo "Changes since ${PREV}:"
+              echo
+              git log "${PREV}..HEAD" --pretty='- %s' -- companion ios
+            else
+              echo "First companion release."
+            fi
+          } > "$RUNNER_TEMP/notes.md"
+          if ! gh release view "$TAG" > /dev/null 2>&1; then
+            if ! gh release create "$TAG" \
+              --title "Oak Launcher Companion ${VERSION}" \
+              --notes-file "$RUNNER_TEMP/notes.md" \
+              --target "$GITHUB_SHA"; then
+              sleep 8
+              gh release view "$TAG" > /dev/null
+            fi
+          fi
+          gh release upload "$TAG" "build/sideload/OakLauncherCompanion-${VERSION}-ios-sideload.ipa" --clobber
+          OLD="OakLauncherCompanion-${VERSION}-ios.ipa"
+          if gh release view "$TAG" --json assets --jq '.assets[].name' | grep -q -x -F "$OLD"; then
+            gh release delete-asset "$TAG" "$OLD" --yes
+          fi
 
       - name: Restore the App Store Connect key
         if: env.SIGNED_BUILD == 'true'
@@ -134,39 +204,6 @@ jobs:
             -authenticationKeyID "$KEY_ID" \
             -authenticationKeyIssuerID "$ISSUER_ID"
           ls build/export
-
-      - name: Add the iPhone companion to the shared release
-        if: env.SIGNED_BUILD == 'true' && inputs.make_release
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ inputs.version_name || '0.1' }}
-        run: |
-          set -euo pipefail
-          TAG="companion-v${VERSION}"
-          PREV=$(git tag --list 'companion-v*' --sort=-creatordate | grep -v -x "$TAG" | head -n 1 || true)
-          {
-            echo "Oak Launcher Companion ${VERSION} for Android and iPhone."
-            echo
-            if [ -n "$PREV" ]; then
-              echo "Changes since ${PREV}:"
-              echo
-              git log "${PREV}..HEAD" --pretty='- %s' -- companion ios
-            else
-              echo "First companion release."
-            fi
-          } > "$RUNNER_TEMP/notes.md"
-          if ! gh release view "$TAG" > /dev/null 2>&1; then
-            if ! gh release create "$TAG" \
-              --title "Oak Launcher Companion ${VERSION}" \
-              --notes-file "$RUNNER_TEMP/notes.md" \
-              --target "$GITHUB_SHA"; then
-              sleep 8
-              gh release view "$TAG" > /dev/null
-            fi
-          fi
-          IPA=$(ls build/export/*.ipa | head -n 1)
-          cp "$IPA" "$RUNNER_TEMP/OakLauncherCompanion-${VERSION}-ios.ipa"
-          gh release upload "$TAG" "$RUNNER_TEMP/OakLauncherCompanion-${VERSION}-ios.ipa" --clobber
 
       - name: Upload to TestFlight
         if: env.SIGNED_BUILD == 'true' && inputs.upload_testflight

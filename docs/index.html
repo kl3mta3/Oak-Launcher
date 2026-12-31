@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oak Launcher</title>
+<meta name="description" content="A home screen for Fire TV and Android TV that you lay out yourself, from the remote or from your phone. Download the newest version for each device.">
+<meta name="theme-color" content="#071a11">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="top band">
+  <a class="brand" href="#start"><img src="img/icon.webp" alt="" width="44" height="44">Oak Launcher</a>
+  <nav aria-label="Page">
+    <a href="#tv">On the TV</a>
+    <a href="#phone">On your phone</a>
+    <a href="#install">Install</a>
+    <a href="support.html">Support</a>
+    <a href="https://github.com/kl3mta3/Oak-Launcher">GitHub</a>
+  </nav>
+</header>
+
+<main id="start">
+  <section class="hero band">
+    <div class="intro">
+      <h1>Your TV home screen, laid out your way</h1>
+      <p>Oak Launcher puts your apps, your rows and your wallpaper on Fire TV and Android TV. Every feature is included, with no paid unlock.</p>
+    </div>
+    <div class="cards" id="downloads">
+      <article class="card" data-device="tv">
+        <h2>Fire TV and Android TV</h2>
+        <p class="what">Oak Launcher, Android 7.1 or newer</p>
+        <a class="button gold" data-get href="https://github.com/kl3mta3/Oak-Launcher/releases">See all releases</a>
+        <p class="version" data-version>Every version is on GitHub</p>
+        <p class="store" data-store="amazonAppstore">Not on the Amazon Appstore yet</p>
+        <p class="caution">The downloaded file takes a few steps to install. <a href="#install">See how</a></p>
+      </article>
+      <article class="card" data-device="android">
+        <h2>Android phone</h2>
+        <p class="what">Oak Launcher Companion, Android 8 or newer</p>
+        <a class="button gold" data-get href="https://github.com/kl3mta3/Oak-Launcher/releases">See all releases</a>
+        <p class="version" data-version>Every version is on GitHub</p>
+        <p class="store" data-store="googlePlay">Not on Google Play yet</p>
+        <p class="caution">The downloaded file takes a few steps to install. <a href="#install">See how</a></p>
+      </article>
+      <article class="card" data-device="ios">
+        <h2>iPhone</h2>
+        <p class="what">Oak Launcher Companion, iOS 16 or newer</p>
+        <a class="button gold" data-get href="https://github.com/kl3mta3/Oak-Launcher/releases">See all releases</a>
+        <p class="version" data-version>Every version is on GitHub</p>
+        <p class="store" data-store="appStore">Not on the App Store yet</p>
+        <p class="caution">The iPhone file is for AltStore or SideStore. <a href="#iphone">See how</a></p>
+      </article>
+    </div>
+  </section>
+
+  <section class="band split" id="tv">
+    <div class="words">
+      <h2>Move a row and watch it move</h2>
+      <p>The layout editor sits beside your real home screen, so each change shows as you make it.</p>
+      <ul>
+        <li>Add, name, reorder and remove rows</li>
+        <li>Set the position and card size of each row</li>
+        <li>Round the corners, tint the cards and pick the glow</li>
+        <li>Give any app its own icon or card picture</li>
+        <li>Use a picture or a video as the wallpaper</li>
+        <li>Move the clock and buttons to either side, or hide them</li>
+      </ul>
+    </div>
+    <img class="screen" src="img/layout.webp" width="1600" height="900" loading="lazy" alt="The layout editor open beside the TV home screen, with sliders for the selected row">
+  </section>
+
+  <section class="band split phone" id="phone">
+    <div class="phones">
+      <img src="img/phone-main.webp" width="720" height="1280" loading="lazy" alt="Oak Launcher Companion with the TV connection and the button that opens the editor">
+      <img src="img/phone-editor.webp" width="720" height="1280" loading="lazy" alt="The row editor in Oak Launcher Companion">
+    </div>
+    <div class="words">
+      <h2>Skip the remote and use your phone</h2>
+      <p>Oak Launcher Companion edits the TV live over your home network.</p>
+      <ul>
+        <li>Pair by scanning a code on the TV</li>
+        <li>Change rows, apps, icons and wallpaper from the phone</li>
+        <li>Send pictures and videos straight to the TV</li>
+      </ul>
+      <p>The phone app is optional. You can edit the whole layout with the remote too.</p>
+    </div>
+  </section>
+
+  <section class="band" id="install">
+    <h2>Install the downloaded files</h2>
+    <div class="steps">
+      <div>
+        <h3>Fire TV, from a computer</h3>
+        <ol>
+          <li>On the TV, open Settings, then My Fire TV (or Device), then Developer Options.</li>
+          <li>Turn on ADB Debugging and Apps from Unknown Sources.</li>
+          <li>Find the TV's address under My Fire TV, About, Network.</li>
+          <li>With Android's adb tool on the computer, run these two lines using your own address and file name.</li>
+        </ol>
+        <pre><code>adb connect 192.168.1.50:5555
+adb install -r <span id="apk">OakLauncher.apk</span></code></pre>
+        <p>Accept the prompt on the TV the first time you connect. Menu names can differ between Fire TV versions.</p>
+        <p class="more">To make the Home button open Oak, follow the <a href="support.html#home-button">one-time Home button setup</a>.</p>
+      </div>
+      <div>
+        <h3>Android phone</h3>
+        <ol>
+          <li>Download the file on the phone and open it.</li>
+          <li>If Android stops you, allow your browser under Install unknown apps, then open the file again.</li>
+        </ol>
+        <h3 id="iphone">iPhone, with AltStore or SideStore</h3>
+        <ol>
+          <li>Set up AltStore or SideStore on the iPhone.</li>
+          <li>Download the sideload file, then open it with that app.</li>
+        </ol>
+        <p>With a free Apple account, the app has to be refreshed every 7 days. AltStore and SideStore are made by other people.</p>
+        <h3>Pair the phone and the TV</h3>
+        <ol>
+          <li>Put both on the same home network.</li>
+          <li>On the TV, open Oak settings, then Pair a phone.</li>
+          <li>Scan the code with the phone's camera.</li>
+        </ol>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="band">
+  <span>Oak Launcher</span>
+  <a href="support.html">Support</a>
+  <a href="privacy.html">Privacy policy</a>
+  <a href="https://github.com/kl3mta3/Oak-Launcher/releases">All releases</a>
+</footer>
+<script src="links.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

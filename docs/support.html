@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Oak Launcher support</title>
+<meta name="description" content="Help with pairing, the Home button, layouts and wallpaper in Oak Launcher and Oak Launcher Companion.">
+<meta name="theme-color" content="#071a11">
+<link rel="icon" href="img/icon.png">
+<link rel="apple-touch-icon" href="img/icon.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body class="inner">
+<header class="top band">
+  <a class="brand" href="index.html"><img src="img/icon.webp" alt="" width="44" height="44">Oak Launcher</a>
+  <nav aria-label="Site">
+    <a href="index.html#downloads">Downloads</a>
+    <a href="index.html#install">Install</a>
+    <a href="support.html">Support</a>
+    <a href="privacy.html">Privacy</a>
+  </nav>
+</header>
+<main class="band text">
+<h1>Support</h1>
+<p class="lead">Help with Oak Launcher on your TV and Oak Launcher Companion on your phone.</p>
+
+<h2>Contact us</h2>
+<p data-contact>Open an issue on the <a href="https://github.com/kl3mta3/Oak-Launcher/issues">Oak Launcher GitHub page</a>. Issues are public, so leave out anything private.</p>
+<p>Tell us which TV or phone you use, the version you installed, and what you were doing when it went wrong. Please don't include your pairing code.</p>
+
+<h2>Pairing a phone</h2>
+<h3>How do I connect my phone to the TV?</h3>
+<p>On the TV, open Oak settings, then Pair a phone. Scan the code with your phone's camera. You can also type the address and four-digit code shown on the TV into Oak Launcher Companion, then choose Check connection.</p>
+<h3>The phone can't find the TV</h3>
+<ul>
+  <li>Check that both are on the same home network. Guest Wi-Fi often keeps devices apart.</li>
+  <li>Leave Oak open on the TV while you connect.</li>
+  <li>On iPhone, allow local network access for Oak Launcher Companion in the phone's settings.</li>
+  <li>The TV's address can change. Open Pair a phone again and scan the new code.</li>
+</ul>
+<h3>It says the code is wrong</h3>
+<p>Open Pair a phone on the TV and use the code shown there now. Making a new code stops the old one working.</p>
+
+<h2 id="home-button">Home button on Fire TV</h2>
+<p>Fire TV needs a one-time setup from a computer before Home can open Oak.</p>
+<ol>
+  <li>Connect to the TV with adb, as shown in the <a href="index.html#install">install steps</a>.</li>
+  <li>Run this line:</li>
+</ol>
+<pre><code>adb shell pm grant com.oaklauncher android.permission.WRITE_SECURE_SETTINGS</code></pre>
+<ol start="3">
+  <li>On the TV, open Oak settings and select Home button service.</li>
+</ol>
+<p>To use the Amazon home screen instead, turn off Open Oak when Home is pressed.</p>
+
+<h2>Layout and wallpaper</h2>
+<h3>How do I change a row?</h3>
+<p>In Oak settings, choose Adjust layout on screen. The sliders sit beside your home screen, so you see each change.</p>
+<h3>An app is missing</h3>
+<p>Look under Hidden apps at the bottom of Oak settings. Select an app there to show it on the home screen again.</p>
+<h3>Can I use a video as the wallpaper?</h3>
+<p>Yes. In Oak settings, open Choose wallpaper, then Videos. You can pick one on the TV, use a web link, or send one from your phone.</p>
+
+<h2>Privacy and removal</h2>
+<h3>How do I delete my data?</h3>
+<p>Uninstall the app. Your settings and files are stored only on your own devices. The <a href="privacy.html">privacy policy</a> has the details.</p>
+</main>
+<footer class="band">
+  <span>Oak Launcher</span>
+  <a href="support.html">Support</a>
+  <a href="privacy.html">Privacy policy</a>
+  <a href="https://github.com/kl3mta3/Oak-Launcher/releases">All releases</a>
+</footer>
+<script src="links.js"></script>
+<script src="contact.js"></script>
+</body>
+</html>
