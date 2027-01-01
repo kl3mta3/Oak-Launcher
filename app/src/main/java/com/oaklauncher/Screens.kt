@@ -1,6 +1,10 @@
 package com.oaklauncher
 
 import android.Manifest
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.foundation.Image
 import androidx.compose.ui.res.painterResource
@@ -142,14 +146,25 @@ private val tintStrengths = listOf(0.15f, 0.3f, 0.45f, 0.6f)
 private val dimSteps = listOf(0f, 0.2f, 0.35f, 0.5f, 0.65f)
 
 @Composable
-fun OakRoot(nav: Nav, apps: List<AppEntry>, active: Boolean) {
+fun OakRoot(nav: Nav, apps: List<AppEntry>?, active: Boolean) {
     val config by ConfigStore.config.collectAsState()
     BackHandler { nav.pop() }
     val focusStyle = remember(config.focusColor, config.focusGlow) {
         FocusStyle(Color(config.focusColor), config.focusGlow)
     }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
-        Wallpaper(config, active)
+        val reveal = animateFloatAsState(if (apps != null) 1f else 0f, tween(450), label = "reveal")
+        val loading by remember { derivedStateOf { reveal.value < 1f } }
+        Wallpaper(config, active && !loading)
+        if (loading) {
+            Image(
+                painter = painterResource(R.drawable.oak_splash),
+                contentDescription = null,
+                modifier = Modifier.align(Alignment.Center).size(112.dp).graphicsLayer { alpha = 1f - reveal.value },
+            )
+        }
+        if (apps == null) return@Box
+        Box(Modifier.fillMaxSize().graphicsLayer { alpha = reveal.value }) {
         CompositionLocalProvider(LocalFocusStyle provides focusStyle) {
         val remoteEditing by RemoteEdit.active.collectAsState()
         if (remoteEditing) {
@@ -176,6 +191,7 @@ fun OakRoot(nav: Nav, apps: List<AppEntry>, active: Boolean) {
             Screen.Addons -> AddonsScreen()
             is Screen.IconPick -> IconPickScreen(screen.pkg, screen.label, nav)
             is Screen.Pick -> PickScreen(screen.target, config, nav)
+        }
         }
         }
     }
@@ -279,7 +295,11 @@ fun Wallpaper(config: LauncherConfig, active: Boolean) {
     val ref = config.wallpaper
     if (ref != null && ConfigStore.fileFor(ref).exists()) {
         key(ref.file) {
-            MediaView(ref, Modifier.fillMaxSize(), animate = active)
+            if (ref.kind == MediaKind.VIDEO) {
+                VideoWallpaper(ref, active)
+            } else {
+                MediaView(ref, Modifier.fillMaxSize(), animate = active)
+            }
         }
     } else {
         Image(

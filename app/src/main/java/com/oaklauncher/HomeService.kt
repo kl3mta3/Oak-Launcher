@@ -21,6 +21,15 @@ object HomeGate {
     @Volatile
     var passThrough = false
 
+    @Volatile
+    private var heldUntil = 0L
+
+    val held: Boolean get() = SystemClock.uptimeMillis() < heldUntil
+
+    fun holdBack(millis: Long) {
+        heldUntil = SystemClock.uptimeMillis() + millis
+    }
+
     fun serviceEnabled(context: Context): Boolean {
         val enabled = Settings.Secure.getString(
             context.contentResolver,
@@ -92,7 +101,7 @@ class HomeService : AccessibilityService() {
     private var watchingScreen = false
     private val screenOn = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            if (!ConfigStore.config.value.openOnWake) return
+            if (!ConfigStore.config.value.openOnWake || HomeGate.held) return
             handler.postDelayed({
                 HomeGate.passThrough = false
                 lastBounce = SystemClock.uptimeMillis()
@@ -106,6 +115,7 @@ class HomeService : AccessibilityService() {
         if (!ConfigStore.config.value.takeHome) return false
         if (event.action == KeyEvent.ACTION_UP) {
             HomeGate.passThrough = false
+            HomeGate.holdBack(0)
             openLauncher()
         }
         return true
@@ -128,7 +138,7 @@ class HomeService : AccessibilityService() {
             }
             return
         }
-        if (!className.contains("Home", ignoreCase = true) || HomeGate.passThrough) return
+        if (!className.contains("Home", ignoreCase = true) || HomeGate.passThrough || HomeGate.held) return
         lastBounce = now
         openLauncher()
     }

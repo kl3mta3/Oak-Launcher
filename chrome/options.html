@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Connect to your TV</title>
+<style>
+body { margin: 0; min-height: 100vh; font: 15px/1.5 system-ui, sans-serif; color: #eef3e6; background: #0b1710; }
+main { max-width: 420px; margin: 0 auto; padding: 48px 20px; }
+img { width: 64px; height: 64px; border-radius: 14px; }
+h1 { font-size: 24px; margin: 14px 0 4px; }
+p { color: #c9d6bd; margin: 0 0 22px; }
+label { display: block; margin: 16px 0 6px; font-weight: 600; }
+input { box-sizing: border-box; width: 100%; padding: 12px; font: inherit; color: #eef3e6; background: #14251a; border: 1px solid #4b6148; border-radius: 10px; }
+button { width: 100%; margin-top: 22px; padding: 13px; font: inherit; font-weight: 700; color: #1f1b06; background: #d9bb58; border: 0; border-radius: 10px; cursor: pointer; }
+input:focus-visible, button:focus-visible { outline: 3px solid #f3e195; outline-offset: 2px; }
+#note { min-height: 24px; margin-top: 16px; color: #f1e3a0; }
+</style>
+</head>
+<body>
+<main>
+<img src="icon128.png" alt="">
+<h1>Connect to your TV</h1>
+<p>On the TV press the gear, then Pair a phone. Type the address and code shown there. This computer must be on the same network.</p>
+<form id="form">
+<label for="host">TV address</label>
+<input id="host" placeholder="192.168.1.50" autocomplete="off" required>
+<label for="code">Code</label>
+<input id="code" inputmode="numeric" maxlength="4" autocomplete="off" required>
+<button>Connect</button>
+</form>
+<div id="note" role="status"></div>
+</main>
+<script src="options.js"></script>
+</body>
+</html>

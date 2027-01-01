@@ -190,7 +190,10 @@ object ConfigStore {
     fun setWallpaper(ref: MediaRef?) {
         val old = state.value.wallpaper
         update { it.copy(wallpaper = ref, wallpaperPlugin = if (ref != null) null else it.wallpaperPlugin) }
-        if (old != null && old != ref) fileFor(old).delete()
+        if (old != null && old != ref) {
+            fileFor(old).delete()
+            Posters.forget(fileFor(old))
+        }
     }
 
     fun setCardMedia(pkg: String, ref: MediaRef?) {

@@ -19,7 +19,7 @@ import kotlinx.coroutines.withContext
 class MainActivity : ComponentActivity() {
     private val nav = Nav()
     private val active = mutableStateOf(false)
-    private val apps = mutableStateOf<List<AppEntry>>(emptyList())
+    private val apps = mutableStateOf(lastApps)
 
     private val packageReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
@@ -71,12 +71,23 @@ class MainActivity : ComponentActivity() {
 
     private fun reloadApps() {
         lifecycleScope.launch {
-            val pack = ConfigStore.config.value.iconPack
-            apps.value = withContext(Dispatchers.IO) { loadApps(applicationContext, pack) }
+            val config = ConfigStore.config.value
+            val pack = config.iconPack
+            val inRows = config.rows.flatMap { it.apps }.toSet()
+            var known = emptyMap<String, AppEntry>()
+            if (lastApps == null && !config.showAllApps && inRows.isNotEmpty()) {
+                val early = withContext(Dispatchers.IO) { loadApps(applicationContext, pack, only = inRows) }
+                if (lastApps == null) apps.value = early
+                known = early.associateBy { it.pkg }
+            }
+            val loaded = withContext(Dispatchers.IO) { loadApps(applicationContext, pack, known = known) }
+            lastApps = loaded
+            apps.value = loaded
         }
     }
 
     companion object {
         const val EXTRA_GO_HOME = "oak.goHome"
+        private var lastApps: List<AppEntry>? = null
     }
 }

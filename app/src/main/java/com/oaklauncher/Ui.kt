@@ -1,5 +1,7 @@
 package com.oaklauncher
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import android.app.AlertDialog
 import android.content.Context
 import android.net.Uri
@@ -556,6 +558,28 @@ fun MediaView(ref: MediaRef, modifier: Modifier = Modifier, animate: Boolean = t
             )
             if (animate) VideoView(Uri.fromFile(file), Modifier.fillMaxSize())
         }
+    }
+}
+
+@Composable
+fun VideoWallpaper(ref: MediaRef, play: Boolean) {
+    val file = remember(ref.file) { ConfigStore.fileFor(ref) }
+    var poster by remember(ref.file) { mutableStateOf(Posters.existing(file)) }
+    var canPlay by remember(ref.file) { mutableStateOf(poster != null) }
+    LaunchedEffect(ref.file) {
+        if (poster == null) poster = withContext(Dispatchers.IO) { Posters.make(file) }
+        canPlay = true
+    }
+    Box(Modifier.fillMaxSize()) {
+        poster?.let {
+            AsyncImage(
+                model = it,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        if (play && canPlay) VideoView(Uri.fromFile(file), Modifier.fillMaxSize())
     }
 }
 

@@ -450,6 +450,10 @@ object OakServer {
                     val result = applyFile(file, q("apply"), q("pkg"))
                     json(out, "200 OK", JSONObject().put("ok", true).put("name", file.name).put("result", result))
                 }
+                "POST /play" -> {
+                    val result = PlayLink.open(appContext, q("url").orEmpty(), q("t")?.toLongOrNull())
+                    if (result.ok) ok(out, result.message) else fail(out, "409 Conflict", result.message)
+                }
                 "POST /fetch" -> {
                     val link = q("url")
                     if (link.isNullOrBlank()) {

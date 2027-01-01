@@ -15,7 +15,12 @@ class AppEntry(
 
 fun Drawable.isWide(): Boolean = intrinsicHeight > 0 && intrinsicWidth.toFloat() / intrinsicHeight >= 1.3f
 
-fun loadApps(context: Context, iconPack: String? = null): List<AppEntry> {
+fun loadApps(
+    context: Context,
+    iconPack: String? = null,
+    only: Set<String>? = null,
+    known: Map<String, AppEntry> = emptyMap(),
+): List<AppEntry> {
     val pm = context.packageManager
     val found = LinkedHashMap<String, AppEntry>()
     for (category in listOf(Intent.CATEGORY_LEANBACK_LAUNCHER, Intent.CATEGORY_LAUNCHER)) {
@@ -29,6 +34,12 @@ fun loadApps(context: Context, iconPack: String? = null): List<AppEntry> {
             val activity = info.activityInfo ?: continue
             val pkg = activity.packageName
             if (pkg == context.packageName || found.containsKey(pkg)) continue
+            if (only != null && pkg !in only) continue
+            val loaded = known[pkg]
+            if (loaded != null) {
+                found[pkg] = loaded
+                continue
+            }
             val launch = Intent(Intent.ACTION_MAIN)
                 .addCategory(category)
                 .setClassName(pkg, activity.name)

@@ -215,12 +215,21 @@ fun WeatherIcon(kind: WeatherKind, day: Boolean, modifier: Modifier = Modifier) 
 fun WeatherBadge(config: LauncherConfig, modifier: Modifier = Modifier) {
     val now by Weather.now.collectAsState()
     LaunchedEffect(config.weatherPlace, config.weatherCelsius) {
+        var misses = 0
         while (true) {
             val worked = Weather.refresh(config.weatherPlace, config.weatherCelsius)
-            delay(if (worked) 30 * 60_000L else 2 * 60_000L)
+            misses = if (worked) 0 else misses + 1
+            delay(if (worked) 30 * 60_000L else minOf(misses * 10_000L, 2 * 60_000L))
         }
     }
-    val shown = now?.takeIf { it.asked == config.weatherPlace && it.celsius == config.weatherCelsius } ?: return
+    val shown = now?.takeIf { it.asked == config.weatherPlace && it.celsius == config.weatherCelsius }
+    if (shown == null) {
+        Column(modifier) {
+            Text("", fontSize = 22.sp, fontWeight = FontWeight.Light)
+            Text("", fontSize = 12.sp)
+        }
+        return
+    }
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         WeatherIcon(shown.kind, shown.day, Modifier.size(40.dp))
         Column {
