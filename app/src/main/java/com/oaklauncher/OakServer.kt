@@ -288,7 +288,8 @@ object OakServer {
                 }
                 "GET /config" -> {
                     val text = ConfigStore.encode(ConfigStore.config.value.copy(linkCode = ""))
-                    json(out, "200 OK", JSONObject().put("ok", true).put("config", JSONObject(text)))
+                    json(out, "200 OK", JSONObject().put("ok", true).put("config", JSONObject(text))
+                        .put("homeService", HomeGate.serviceEnabled(appContext)).put("homeReady", HomeGate.canRepair(appContext)))
                 }
                 "POST /config" -> {
                     val length = headers["content-length"]?.toIntOrNull()
@@ -302,6 +303,10 @@ object OakServer {
                     } else {
                         ok(out, "Saved")
                     }
+                }
+                "POST /home/enable" -> {
+                    if (HomeGate.ensureService(appContext)) ok(out, "The Home button service is on")
+                    else fail(out, "409 Conflict", "Oak could not switch the Home button service on")
                 }
                 "GET /library" -> {
                     val files = JSONArray()

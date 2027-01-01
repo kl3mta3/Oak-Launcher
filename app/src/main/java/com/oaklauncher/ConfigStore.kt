@@ -42,6 +42,8 @@ data class LauncherConfig(
     val order: List<String> = emptyList(),
     val hidden: Set<String> = emptySet(),
     val takeHome: Boolean = true,
+    val openOnBoot: Boolean = true,
+    val openOnWake: Boolean = true,
     val rows: List<RowConfig> = emptyList(),
     val showAllApps: Boolean = true,
     val cardWidth: Int = 158,

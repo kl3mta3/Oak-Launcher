@@ -336,6 +336,10 @@ fun GearMenu(config: LauncherConfig, nav: Nav, onClose: () -> Unit) {
             onClose()
             nav.push(Screen.Settings)
         })
+        add(Item.Action("Pair a phone") {
+            onClose()
+            nav.push(Screen.PhoneLink)
+        })
     }
     SidePanel("Settings", items, focusKey = Unit, onClose = onClose)
 }
@@ -365,7 +369,9 @@ fun HomeScreen(
 
     val rowApps = config.rows.map { row -> row.apps.distinct().mapNotNull { byPkg[it] } }
     val firstRow = rowApps.indexOfFirst { it.isNotEmpty() }
-    val showAll = config.showAllApps || config.rows.isEmpty()
+    val showAll = config.showAllApps
+    val nothingToFocus = firstRow < 0 && (!showAll || allVisible.isEmpty())
+    val gearFocus = if (nothingToFocus) Modifier.focusRequester(first) else Modifier
 
     fun open(app: AppEntry) {
         try {
@@ -388,7 +394,7 @@ fun HomeScreen(
                     horizontalAlignment = Alignment.Start,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    if (config.clockRight) GearButton({ gearOpen = true }) else if (config.showClock) Clock()
+                    if (config.clockRight) GearButton({ gearOpen = true }, gearFocus) else if (config.showClock) Clock()
                     if (weatherAt == "LEFT") WeatherBadge(config)
                 }
                 if (weatherAt == "CENTER") WeatherBadge(config, Modifier.align(Alignment.TopCenter))
@@ -397,7 +403,7 @@ fun HomeScreen(
                     horizontalAlignment = Alignment.End,
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    if (config.clockRight) { if (config.showClock) Clock() } else GearButton({ gearOpen = true })
+                    if (config.clockRight) { if (config.showClock) Clock() } else GearButton({ gearOpen = true }, gearFocus)
                     if (weatherAt == "RIGHT") WeatherBadge(config)
                 }
             }
@@ -451,6 +457,16 @@ fun HomeScreen(
                     )
                 }
             }
+            if (config.rows.isEmpty() && !showAll) {
+                item(key = "nothing") {
+                    Text(
+                        "Your home screen is empty. Add a row from your phone, or press the gear, then Oak settings, Rows.",
+                        color = Color(0xB3FFFFFF),
+                        fontSize = 14.sp,
+                        modifier = Modifier.padding(start = 48.dp, end = 48.dp, top = 12.dp),
+                    )
+                }
+            }
             if (showAll) {
                 if (config.rows.isNotEmpty() && config.showRowTitles) {
                     item(key = "all-title") { RowTitle("All apps", 48, RowAlign.LEFT) }
@@ -467,7 +483,13 @@ fun HomeScreen(
                                     config = config,
                                     active = cardsActive,
                                     focusRequester = if (firstRow < 0 && chunkIndex == 0 && index == 0) first else null,
-                                    modifier = Modifier.width(config.cardWidth.dp),
+                                    modifier = Modifier.width(config.cardWidth.dp).then(
+                                        if (preview && highlightRow == ALL_APPS && highlightApp == app.pkg) {
+                                            Modifier.border(2.dp, Color.White, RoundedCornerShape(config.cardCorner.dp))
+                                        } else {
+                                            Modifier
+                                        },
+                                    ),
                                     glow = config.glowColor,
                                     onOpen = { open(app) },
                                     onMenu = { menuFor = MenuTarget(app, null) },
@@ -482,7 +504,7 @@ fun HomeScreen(
         }
     }
 
-    LaunchedEffect(apps.isNotEmpty(), preview) {
+    LaunchedEffect(apps.isNotEmpty(), preview, nothingToFocus) {
         if (apps.isNotEmpty() && !preview) {
             delay(150)
             runCatching { first.requestFocus() }
@@ -490,7 +512,7 @@ fun HomeScreen(
     }
 
     LaunchedEffect(highlightRow, preview, config.homeScroll, config.topBarFixed) {
-        val index = config.rows.indexOfFirst { it.id == highlightRow }
+        val index = if (highlightRow == ALL_APPS && showAll) config.rows.size else config.rows.indexOfFirst { it.id == highlightRow }
         if (preview) {
             val base = if (config.topBarFixed) 2 else 3
             runCatching {
@@ -507,6 +529,8 @@ fun HomeScreen(
         GearMenu(config, nav) { gearOpen = false }
     }
 }
+
+private const val ALL_APPS = "all"
 
 @Composable
 fun RowTitle(text: String, startMargin: Int, align: RowAlign) {
@@ -547,7 +571,7 @@ fun CustomRow(
         }
         if (apps.isEmpty()) {
             Text(
-                "Empty row. Press Menu on any app and choose \"Add to a row\".",
+                "Empty row. Add apps from your phone, or in Oak settings, Rows.",
                 color = Color(0x99FFFFFF),
                 fontSize = 12.sp,
                 modifier = Modifier.padding(start = row.startMargin.dp, top = 6.dp, bottom = 10.dp),
@@ -993,10 +1017,20 @@ fun SettingsScreen(config: LauncherConfig, nav: Nav) {
                 nav.push(Screen.DevicePages)
             },
         )
-        add(Item.Header("Home button"))
+        add(Item.Header("Home button and startup"))
         add(
             Item.Action("Open Oak when Home is pressed", if (config.takeHome) "On" else "Off") {
                 ConfigStore.update { it.copy(takeHome = !it.takeHome) }
+            },
+        )
+        add(
+            Item.Action("Open Oak when the TV starts", if (config.openOnBoot) "On" else "Off") {
+                ConfigStore.update { it.copy(openOnBoot = !it.openOnBoot) }
+            },
+        )
+        add(
+            Item.Action("Open Oak when the TV wakes up", if (config.openOnWake) "On" else "Off") {
+                ConfigStore.update { it.copy(openOnWake = !it.openOnWake) }
             },
         )
         add(

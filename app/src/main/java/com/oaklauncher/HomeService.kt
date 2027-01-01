@@ -7,6 +7,9 @@ import android.content.ComponentName
 import android.content.pm.PackageManager
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import android.provider.Settings
 import android.view.KeyEvent
@@ -32,7 +35,8 @@ object HomeGate {
 
     fun ensureService(context: Context): Boolean {
         if (serviceEnabled(context)) return true
-        if (!ConfigStore.config.value.takeHome || !canRepair(context)) return false
+        val config = ConfigStore.config.value
+        if (!(config.takeHome || config.openOnBoot || config.openOnWake) || !canRepair(context)) return false
         return try {
             val resolver = context.contentResolver
             val mine = ComponentName(context, HomeService::class.java).flattenToString()
@@ -67,9 +71,33 @@ class BootReceiver : BroadcastReceiver() {
 class HomeService : AccessibilityService() {
     override fun onServiceConnected() {
         ConfigStore.init(this)
-        if (ConfigStore.config.value.takeHome && SystemClock.elapsedRealtime() < 180_000) {
+        if (ConfigStore.config.value.openOnBoot && SystemClock.elapsedRealtime() < 180_000) {
             lastBounce = SystemClock.uptimeMillis()
             openLauncher()
+        }
+        if (!watchingScreen) {
+            registerReceiver(screenOn, IntentFilter(Intent.ACTION_SCREEN_ON))
+            watchingScreen = true
+        }
+    }
+
+    override fun onDestroy() {
+        handler.removeCallbacksAndMessages(null)
+        if (watchingScreen) unregisterReceiver(screenOn)
+        watchingScreen = false
+        super.onDestroy()
+    }
+
+    private val handler = Handler(Looper.getMainLooper())
+    private var watchingScreen = false
+    private val screenOn = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            if (!ConfigStore.config.value.openOnWake) return
+            handler.postDelayed({
+                HomeGate.passThrough = false
+                lastBounce = SystemClock.uptimeMillis()
+                openLauncher()
+            }, 600)
         }
     }
 

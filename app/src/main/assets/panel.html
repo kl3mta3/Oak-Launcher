@@ -161,6 +161,7 @@ const post = path => api(path, { method: 'POST' });
 const colours = [['None', null], ['Amber', -2054048], ['Red', -2603972], ['Blue', -12747808], ['Green', -12605845], ['Purple', -7709738], ['Cyan', -14039578], ['Pink', -1549659], ['Orange', -881624], ['Black', -16777216], ['White', -1]];
 
 let cfg = null;
+let home = {};
 let apps = [];
 let plugins = [];
 let packs = [];
@@ -209,7 +210,9 @@ setAppLink();
 
 let saving = false;
 let unsaved = false;
+let waiting = false;
 const flush = async () => {
+  waiting = false;
   if (saving) { unsaved = true; return; }
   saving = true;
   unsaved = false;
@@ -224,7 +227,15 @@ const flush = async () => {
   saving = false;
   if (unsaved) flush();
 };
+const refresh = async () => {
+  if (waiting || saving) return;
+  try {
+    const result = await api('/config');
+    if (result.ok && !waiting && !saving) { cfg = result.config; home = result; }
+  } catch (e) { status('The TV did not answer. This may be out of date.'); }
+};
 const save = () => {
+  waiting = true;
   clearTimeout(saveTimer);
   saveTimer = setTimeout(flush, 120);
 };
@@ -263,9 +274,31 @@ const colourPicker = (label, value, allowNone, onChange) => {
   return picker(label, options, value, text => onChange(text === '' ? null : Number(text)));
 };
 
+const drawHome = list => {
+  const set = (key, value) => { cfg[key] = value; save(); };
+  const parts = [make('strong', { textContent: 'Home button and startup' })];
+  if (home.homeService === false) {
+    parts.push(make('p', { textContent: home.homeReady
+      ? 'The Home button service is off on the TV. These settings need it.'
+      : 'The Home button service has not been set up on this TV yet. It needs one command from a computer, which is on the Oak support page.' }));
+    if (home.homeReady) parts.push(make('button', { className: 'small', textContent: 'Switch it on', onclick: async () => {
+      const done = await post('/home/enable');
+      say(done.ok ? done.result : done.error);
+      if (done.ok) { home.homeService = true; drawLook(); }
+    } }));
+  }
+  parts.push(
+    toggle('Open Oak when Home is pressed', cfg.takeHome, v => set('takeHome', v)),
+    toggle('Open Oak when the TV starts', cfg.openOnBoot, v => set('openOnBoot', v)),
+    toggle('Open Oak when the TV wakes up', cfg.openOnWake, v => set('openOnWake', v)),
+  );
+  list.appendChild(make('div', { className: 'box' }, parts));
+};
+
 const drawLook = () => {
   const list = el('lookList');
   list.innerHTML = '';
+  drawHome(list);
   const set = (key, value) => { cfg[key] = value; save(); };
   [
     slider('Card size', cfg.cardWidth, 90, 320, 10, v => set('cardWidth', v)),
@@ -294,6 +327,101 @@ const drawLook = () => {
   fillSelect(el('iconPack'), [['', 'Off']].concat(packs.map(p => [p.pkg, p.label])), cfg.iconPack);
 };
 el('iconPack').onchange = () => { cfg.iconPack = el('iconPack').value || null; save(); };
+
+const twoTap = (text, action) => {
+  const button = make('button', { className: 'small danger', textContent: text });
+  let armed = null;
+  button.onclick = () => {
+    if (armed) { clearTimeout(armed); action(); return; }
+    button.textContent = 'Tap again to confirm';
+    armed = setTimeout(() => { armed = null; button.textContent = text; }, 4000);
+  };
+  return button;
+};
+
+const drawAllApps = list => {
+  const again = () => { save(); drawRows(); };
+  if (!cfg.showAllApps) {
+    list.appendChild(make('div', { className: 'box' }, [
+      make('strong', { textContent: 'All apps' }),
+      make('p', { textContent: cfg.rows.length ? 'This section is off, so the TV only shows your rows.' : 'This section is off and you have no rows yet, so your home screen is empty. Add a row, or put All apps back.' }),
+      make('button', { className: 'small', textContent: 'Put All apps back', onclick: () => { cfg.showAllApps = true; again(); } }),
+    ]));
+    return;
+  }
+  const place = new Map(cfg.order.map((pkg, at) => [pkg, at]));
+  const spot = pkg => place.has(pkg) ? place.get(pkg) : Infinity;
+  const visible = apps.filter(a => !cfg.hidden.includes(a.pkg)).sort((a, b) => {
+    const x = spot(a.pkg);
+    const y = spot(b.pkg);
+    return x === y ? a.label.toLowerCase().localeCompare(b.label.toLowerCase()) : x < y ? -1 : 1;
+  }).map(a => a.pkg);
+  const chips = make('div');
+  visible.forEach((pkg, at) => {
+    const shift = delta => {
+      const to = at + delta;
+      if (to < 0 || to >= visible.length) return;
+      visible.splice(to, 0, visible.splice(at, 1)[0]);
+      cfg.order = visible;
+      again();
+    };
+    const picked = chosenRow === 'all' && chosenApp === pkg;
+    chips.appendChild(make('span', { className: 'chip' + (picked ? ' on' : '') }, [
+      make('b', { textContent: appName(pkg), onclick: () => { select('all', picked ? null : pkg); drawRows(); } }),
+      make('button', { textContent: '<', onclick: () => shift(-1) }),
+      make('button', { textContent: '>', onclick: () => shift(1) }),
+      make('button', { textContent: 'x', onclick: () => { cfg.hidden.push(pkg); again(); } }),
+    ]));
+  });
+  const parts = [make('strong', { textContent: 'All apps' })];
+  parts.push(make('div', {}, [twoTap('Remove this section', () => { cfg.showAllApps = false; if (chosenRow === 'all') select(null, null); again(); })]));
+  parts.push(make('p', { textContent: cfg.rows.length
+    ? 'Every app on the TV, shown under your rows. Tap x to hide an app.'
+    : 'This is what your home screen shows now. Tap x to hide an app.' }));
+  parts.push(chips);
+  if (chosenRow === 'all' && chosenApp && visible.includes(chosenApp)) parts.push(cardTools(chosenApp, null));
+  const hidden = apps.filter(a => cfg.hidden.includes(a.pkg));
+  if (hidden.length) {
+    const back = make('select');
+    fillSelect(back, [['', 'Show a hidden app (' + hidden.length + ')']].concat(hidden.map(a => [a.pkg, a.label])), '');
+    back.onchange = () => { if (back.value) { cfg.hidden = cfg.hidden.filter(pkg => pkg !== back.value); again(); } };
+    parts.push(back);
+  }
+  const box = make('div', { className: 'box' + (chosenRow === 'all' ? ' on' : '') }, parts);
+  box.addEventListener('pointerdown', () => markBox(box, 'all'), true);
+  list.appendChild(box);
+};
+
+const markBox = (box, id) => {
+  if (chosenRow === id) return;
+  select(id, null);
+  document.querySelectorAll('#rowList .box').forEach(other => other.classList.remove('on'));
+  box.classList.add('on');
+};
+
+const cardTools = (pkg, sizes) => {
+  const card = cfg.cards[pkg] || {};
+  const setCard = (key, value) => {
+    const next = Object.assign({}, cfg.cards[pkg] || {});
+    next[key] = value;
+    cfg.cards[pkg] = next;
+    save();
+  };
+  const parts = [make('strong', { textContent: appName(pkg) })];
+  if (sizes) parts.push(picker('This app\'s size', [['', 'Same as its row']].concat(sizes), card.width, v => setCard('width', v === '' ? null : Number(v))));
+  parts.push(
+    colourPicker('This app\'s tint', card.tint === undefined ? null : card.tint, true, v => setCard('tint', v)),
+    make('button', { className: 'small plain', textContent: 'Choose an icon', onclick: () => {
+      document.querySelector('#tabs button[data-tab=icons]').click();
+      setTimeout(() => { el('tvapp').value = pkg; el('tvapp').onchange(); }, 600);
+    } }),
+    make('button', { className: 'small plain', textContent: 'Reset card art', onclick: async () => {
+      const done = await post('/card/reset?pkg=' + encodeURIComponent(pkg));
+      say(done.ok ? done.result : done.error);
+    } }),
+  );
+  return make('div', { className: 'box on' }, parts);
+};
 
 const drawRows = () => {
   const list = el('rowList');
@@ -335,30 +463,15 @@ const drawRows = () => {
     for (let size = 90; size <= 320; size += 10) sizeOptions.push([String(size), String(size)]);
     const appTools = make('div');
     if (chosenRow === row.id && chosenApp && row.apps.includes(chosenApp)) {
-      const pkg = chosenApp;
-      const card = cfg.cards[pkg] || {};
-      const setCard = (key, value) => {
-        const next = Object.assign({}, cfg.cards[pkg] || {});
-        next[key] = value;
-        cfg.cards[pkg] = next;
-        save();
-      };
-      appTools.appendChild(make('div', { className: 'box on' }, [
-        make('strong', { textContent: appName(pkg) }),
-        picker('This app\'s size', [['', 'Same as its row']].concat(sizeOptions.slice(1)), card.width, v => setCard('width', v === '' ? null : Number(v))),
-        colourPicker('This app\'s tint', card.tint === undefined ? null : card.tint, true, v => setCard('tint', v)),
-        make('button', { className: 'small plain', textContent: 'Choose an icon', onclick: () => {
-          document.querySelector('#tabs button[data-tab=icons]').click();
-          setTimeout(() => { el('tvapp').value = pkg; el('tvapp').onchange(); }, 600);
-        } }),
-        make('button', { className: 'small plain', textContent: 'Reset card art', onclick: async () => {
-          const done = await post('/card/reset?pkg=' + encodeURIComponent(pkg));
-          say(done.ok ? done.result : done.error);
-        } }),
-      ]));
+      appTools.appendChild(cardTools(chosenApp, sizeOptions.slice(1)));
     }
     const box = make('div', { className: 'box' + (chosenRow === row.id ? ' on' : '') }, [
       title,
+      make('div', { style: 'margin-top:10px' }, [
+        make('button', { className: 'small plain', textContent: 'Move up', onclick: () => move(-1) }),
+        make('button', { className: 'small plain', textContent: 'Move down', onclick: () => move(1) }),
+        twoTap('Delete row', () => { cfg.rows.splice(index, 1); if (chosenRow === row.id) select(null, null); save(); drawRows(); }),
+      ]),
       make('p', { textContent: 'Tap an app\'s name to adjust just that app.' }),
       chips,
       appTools,
@@ -373,21 +486,11 @@ const drawRows = () => {
         save();
       }),
       toggle('Show this row\'s title', row.showTitle, v => change('showTitle', v)),
-      make('div', {}, [
-        make('button', { className: 'small plain', textContent: 'Move up', onclick: () => move(-1) }),
-        make('button', { className: 'small plain', textContent: 'Move down', onclick: () => move(1) }),
-        make('button', { className: 'small danger', textContent: 'Delete row', onclick: () => { cfg.rows.splice(index, 1); save(); drawRows(); } }),
-      ]),
     ]);
-    box.addEventListener('pointerdown', () => {
-      if (chosenRow !== row.id) {
-        select(row.id, null);
-        document.querySelectorAll('#rowList .box').forEach(other => other.classList.remove('on'));
-        box.classList.add('on');
-      }
-    }, true);
+    box.addEventListener('pointerdown', () => markBox(box, row.id), true);
     list.appendChild(box);
   });
+  drawAllApps(list);
 };
 el('addRow').onclick = () => {
   if (!cfg) { say('Connect first'); return; }
@@ -485,8 +588,8 @@ const drawAddons = async () => {
 const draw = name => {
   if (!cfg) return;
   if (name === 'wall') drawWall();
-  if (name === 'rows') drawRows();
-  if (name === 'look') drawLook();
+  if (name === 'rows') { drawRows(); refresh().then(drawRows); }
+  if (name === 'look') { drawLook(); refresh().then(drawLook); }
   if (name === 'icons') drawIcons();
   if (name === 'addons') drawAddons();
 };
@@ -504,6 +607,7 @@ const connect = async () => {
     const result = await api('/config');
     if (!result.ok) { say(result.error); return; }
     cfg = result.config;
+    home = result;
     apps = (await api('/apps')).apps || [];
     plugins = (await api('/plugins')).plugins || [];
     packs = (await api('/packs')).packs || [];

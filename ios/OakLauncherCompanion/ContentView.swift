@@ -282,13 +282,14 @@ struct ContentView: View {
     }
 
     private func checkConnection() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
         let asked = host
         checking = true
         Task {
             if let name = await OakClient.info(host: asked) {
                 note = ConnectionNote(host: asked, text: "Connected to Oak on \(name)", good: true)
             } else {
-                note = ConnectionNote(host: asked, text: "No Oak found at that address", good: false)
+                note = ConnectionNote(host: asked, text: "No answer from the TV. Check the address, that this phone is on the same Wi-Fi, and that Oak Launcher Companion is turned on in Settings, Privacy & Security, Local Network.", good: false)
             }
             checking = false
         }
