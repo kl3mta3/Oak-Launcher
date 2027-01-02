@@ -27,6 +27,8 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val airPlayWatch by lazy { AirPlayWatch(this) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ConfigStore.init(this)
@@ -57,10 +59,12 @@ class MainActivity : ComponentActivity() {
         HomeGate.passThrough = false
         HomeGate.ensureService(this)
         active.value = true
+        airPlayWatch.start()
     }
 
     override fun onPause() {
         active.value = false
+        airPlayWatch.stop()
         super.onPause()
     }
 

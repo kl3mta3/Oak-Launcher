@@ -125,7 +125,10 @@ class HomeService : AccessibilityService() {
         if (event.eventType != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) return
         val pkg = event.packageName?.toString() ?: return
         if (pkg !in HomeGate.amazonLaunchers) {
-            if (pkg != packageName) HomeGate.passThrough = false
+            if (pkg != packageName) {
+                HomeGate.passThrough = false
+                if (isApp(pkg)) AirPlay.lastApp = pkg
+            }
             return
         }
         if (!ConfigStore.config.value.takeHome) return
@@ -144,6 +147,11 @@ class HomeService : AccessibilityService() {
     }
 
     private var lastBounce = 0L
+    private val apps = HashMap<String, Boolean>()
+
+    private fun isApp(pkg: String): Boolean = apps.getOrPut(pkg) {
+        (packageManager.getLeanbackLaunchIntentForPackage(pkg) ?: packageManager.getLaunchIntentForPackage(pkg)) != null
+    }
 
     override fun onInterrupt() {
     }
