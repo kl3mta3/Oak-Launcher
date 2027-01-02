@@ -52,6 +52,7 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
@@ -206,6 +207,29 @@ fun SendScreen(
     val log = remember { mutableStateListOf<String>() }
     var note by remember { mutableStateOf<ConnectionNote?>(null) }
     var checking by remember { mutableStateOf(false) }
+
+    var tv by remember { mutableStateOf<TvState?>(null) }
+    var setupText by remember { mutableStateOf<String?>(null) }
+    var settingUp by remember { mutableStateOf(false) }
+
+    fun setUpTv(airplay: Boolean?) {
+        settingUp = true
+        val askedHost = host
+        val askedCode = code
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                TvSetup.run(askedHost, askedCode, airplay) { step -> scope.launch { if (settingUp) setupText = step } }
+            }
+            val now = withContext(Dispatchers.IO) { TvSetup.state(askedHost, askedCode) }
+            settingUp = false
+            setupText = result.message
+            if (now != null) tv = now
+        }
+    }
+
+    LaunchedEffect(host, code, note) {
+        tv = if (host.isBlank() || code.length != 4) null else withContext(Dispatchers.IO) { TvSetup.state(host, code) }
+    }
 
     fun save() {
         prefs.edit().putString("host", host).putString("code", code).apply()
@@ -449,6 +473,28 @@ fun SendScreen(
                     }
                 },
             )
+        }
+
+        tv?.let { state ->
+            GlassCard {
+                SectionTitle("TV setup")
+                Text(
+                    "Needs ADB debugging turned on in the TV's Developer options. The TV then asks you to allow this phone.",
+                    color = OakSoft,
+                    fontSize = 13.sp,
+                )
+                if (!state.homeReady || !state.homeOn) {
+                    GlassButton("Set up the Home button", onClick = { setUpTv(null) }, enabled = !settingUp)
+                }
+                if (state.airplay) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("Open AirPlay when a phone connects", color = Color.White, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                        Switch(checked = state.airplayOpens, onCheckedChange = { setUpTv(it) }, enabled = !settingUp)
+                    }
+                }
+                if (state.homeReady && state.homeOn) Text("The Home button is set up.", color = OakSoft, fontSize = 13.sp)
+                setupText?.let { Text(it, color = OakGold, fontSize = 15.sp, fontWeight = FontWeight.SemiBold) }
+            }
         }
 
         GlassCard {

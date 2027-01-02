@@ -280,7 +280,7 @@ const drawHome = list => {
   if (home.homeService === false) {
     parts.push(make('p', { textContent: home.homeReady
       ? 'The Home button service is off on the TV. These settings need it.'
-      : 'The Home button service has not been set up on this TV yet. It needs one command from a computer, which is on the Oak support page.' }));
+      : 'The Home button service has not been set up on this TV yet. Use TV setup on the first screen of the Oak Launcher Companion app.' }));
     if (home.homeReady) parts.push(make('button', { className: 'small', textContent: 'Switch it on', onclick: async () => {
       const done = await post('/home/enable');
       say(done.ok ? done.result : done.error);
@@ -292,6 +292,7 @@ const drawHome = list => {
     toggle('Open Oak when the TV starts', cfg.openOnBoot, v => set('openOnBoot', v)),
     toggle('Open Oak when the TV wakes up', cfg.openOnWake, v => set('openOnWake', v)),
   );
+  if (home.airplay) parts.push(make('p', { textContent: 'AirPlay ' + (home.airplayOpens ? 'opens by itself when a phone connects.' : 'does not open by itself yet.') + ' Change it under TV setup on the first screen of the Oak Launcher Companion app.' }));
   list.appendChild(make('div', { className: 'box' }, parts));
 };
 

@@ -830,6 +830,8 @@ fun AppMenu(target: MenuTarget, config: LauncherConfig, allVisible: List<AppEntr
 fun SettingsScreen(config: LauncherConfig, nav: Nav) {
     val context = LocalContext.current
     val serviceOn = remember(config) { HomeGate.serviceEnabled(context) }
+    val airplayInstalled = remember { AirPlay.installed(context) }
+    val airplayOpens = remember { AirPlay.opensByItself(context) }
     val packs = remember { IconPacks.installed(context) }
     val plugins = remember { WallpaperPlugins.installed(context) }
     val activePlugin = plugins.firstOrNull { it.id == config.wallpaperPlugin }
@@ -1058,16 +1060,26 @@ fun SettingsScreen(config: LauncherConfig, nav: Nav) {
                 "Home button service",
                 when {
                     serviceOn && HomeGate.canRepair(context) -> "Running, and Oak can switch it back on by itself"
-                    serviceOn -> "Running. If Oak is ever force-stopped it must be switched on again from a PC."
+                    serviceOn -> "Running. Finish TV setup in the phone app so Oak can switch it back on by itself."
                     HomeGate.canRepair(context) -> "Off. Select to switch it on."
-                    else -> "Not switched on yet. It is switched on once from a PC."
+                    else -> "Not switched on yet. Use TV setup in the Oak Launcher Companion phone app."
                 },
             ) {
                 if (!HomeGate.ensureService(context)) {
-                    Toast.makeText(context, "Oak cannot switch this on by itself yet", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, "Use TV setup in the Oak Launcher Companion phone app", Toast.LENGTH_LONG).show()
                 }
             },
         )
+        if (airplayInstalled) {
+            add(
+                Item.Action(
+                    "Open AirPlay when a phone connects",
+                    (if (airplayOpens) "On. " else "Off. ") + "Change it under TV setup in the phone app.",
+                ) {
+                    Toast.makeText(context, "Use TV setup in the Oak Launcher Companion phone app", Toast.LENGTH_LONG).show()
+                },
+            )
+        }
         add(
             Item.Action("Open the Amazon home screen") {
                 if (!HomeGate.openAmazonHome(context)) {

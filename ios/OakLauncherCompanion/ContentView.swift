@@ -115,6 +115,9 @@ struct ContentView: View {
     @State private var showPanel = false
     @State private var note: ConnectionNote?
     @State private var checking = false
+    @State private var tv: TVState?
+    @State private var setupText: String?
+    @State private var settingUp = false
 
     var body: some View {
         NavigationStack {
@@ -172,6 +175,8 @@ struct ContentView: View {
                     }
                 }
                 .glassRow()
+
+                if let tv { setupSection(tv) }
 
                 Section("What Oak should do with it") {
                     Picker("Action", selection: $apply) {
@@ -247,6 +252,7 @@ struct ContentView: View {
             }
         }
         .onAppear { finder.start() }
+        .task(id: "\(host) \(code) \(note?.text ?? "")") { await readTV() }
         .onOpenURL { url in
             guard url.scheme == "oaklaunchercompanion",
                   let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems,
@@ -278,6 +284,52 @@ struct ContentView: View {
             if case .success(let urls) = result {
                 Task { await sendFiles(urls) }
             }
+        }
+    }
+
+    private func setupSection(_ state: TVState) -> some View {
+        Section("TV setup") {
+            Text("Needs ADB debugging turned on in the TV's Developer options. The TV then asks you to allow this phone.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            if state.homeReady && state.homeOn {
+                Text("The Home button is set up.").font(.footnote).foregroundStyle(.secondary)
+            } else {
+                Button("Set up the Home button") { setUpTV(airplay: nil) }
+            }
+            if state.airplay {
+                Toggle("Open AirPlay when a phone connects", isOn: Binding(
+                    get: { state.airplayOpens },
+                    set: { setUpTV(airplay: $0) }
+                ))
+            }
+            if let setupText {
+                Text(setupText).font(.subheadline).foregroundStyle(Color.oakGold)
+            }
+        }
+        .glassRow()
+        .disabled(settingUp)
+    }
+
+    private func readTV() async {
+        guard !host.trimmingCharacters(in: .whitespaces).isEmpty, code.count == 4 else {
+            tv = nil
+            return
+        }
+        let state = await TVSetup.state(host: host, code: code)
+        if !Task.isCancelled { tv = state }
+    }
+
+    private func setUpTV(airplay: Bool?) {
+        guard !settingUp else { return }
+        settingUp = true
+        Task {
+            let result = await TVSetup.run(host: host, code: code, airplay: airplay) { step in
+                await MainActor.run { setupText = step }
+            }
+            await readTV()
+            setupText = result
+            settingUp = false
         }
     }
 

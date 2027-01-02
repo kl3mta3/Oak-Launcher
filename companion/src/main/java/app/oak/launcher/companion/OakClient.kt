@@ -45,6 +45,30 @@ object OakClient {
         }
     }
 
+    fun address(host: String): String =
+        host.trim().removePrefix("http://").removePrefix("https://").trimEnd('/').substringBefore(':')
+
+    fun config(host: String, code: String): JSONObject? = try {
+        val connection = URL(base(host) + "/config?code=" + Uri.encode(code.trim())).openConnection() as HttpURLConnection
+        connection.connectTimeout = 4000
+        connection.readTimeout = 6000
+        JSONObject(connection.inputStream.bufferedReader().use { it.readText() }).takeIf { it.optBoolean("ok") }
+    } catch (e: Exception) {
+        null
+    }
+
+    fun enableHome(host: String, code: String): SendResult = tell(host, code, "/home/enable")
+
+    fun tell(host: String, code: String, path: String): SendResult = try {
+        val connection = URL(base(host) + path + "?code=" + Uri.encode(code.trim())).openConnection() as HttpURLConnection
+        connection.requestMethod = "POST"
+        connection.connectTimeout = 4000
+        connection.readTimeout = 10000
+        readResult(connection)
+    } catch (e: Exception) {
+        SendResult(false, "Oak did not answer after setup. Check the address and code.")
+    }
+
     fun info(host: String): String? = try {
         val connection = URL(base(host) + "/info").openConnection() as HttpURLConnection
         connection.connectTimeout = 4000
